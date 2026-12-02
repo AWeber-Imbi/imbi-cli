@@ -32,16 +32,21 @@ class Server:
         self.replies: dict[Route, list[Reply]] = {}
         self.requests: list[httpx.Request] = []
 
-    def on(self, method: str, path: str, *replies: typing.Any) -> None:
-        """Queue JSON bodies (or callables) for a route; the last repeats."""
+    def on(
+        self, method: str, path: str, *replies: typing.Any, status: int = 200
+    ) -> None:
+        """Queue JSON bodies (or callables) for a route; the last repeats.
+
+        A JSON body is sent with ``status``: 201 for a create or a start.
+        """
         self.replies[(method, path)] = [
-            reply if callable(reply) else self._json(reply)
+            reply if callable(reply) else self._json(reply, status)
             for reply in replies
         ]
 
     @staticmethod
-    def _json(body: typing.Any) -> Reply:
-        return lambda request: httpx.Response(200, json=body)
+    def _json(body: typing.Any, status: int) -> Reply:
+        return lambda request: httpx.Response(status, json=body)
 
     def handle(self, request: httpx.Request) -> httpx.Response:
         self.requests.append(request)
@@ -188,7 +193,7 @@ def test_an_export_is_written_as_bytes(
 def test_run_sends_the_target_and_the_options(
     server: Server, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    server.on("POST", f"{_ORG}/fix/runs", swarm_run("selecting"))
+    server.on("POST", f"{_ORG}/fix/runs", swarm_run("selecting"), status=201)
     code = cli(
         "run",
         "fix",
@@ -221,7 +226,7 @@ def test_run_sends_the_target_and_the_options(
     }
     captured = capsys.readouterr()
     assert json.loads(captured.out)["id"] == _RUN_ID
-    assert f"swarms follow fix {_RUN_ID}" in captured.err
+    assert f"swarms follow --org-slug acme fix {_RUN_ID}" in captured.err
 
 
 def test_run_needs_exactly_one_target(server: Server) -> None:
@@ -295,7 +300,9 @@ def test_results_names_the_pushed_commit_and_the_reason(
 
 def _dry_run_routes(server: Server, slug: str) -> None:
     run_path = f"{_ORG}/{slug}/runs/{_RUN_ID}"
-    server.on("POST", f"{_ORG}/{slug}/runs", swarm_run("selecting"))
+    server.on(
+        "POST", f"{_ORG}/{slug}/runs", swarm_run("selecting"), status=201
+    )
     server.on("GET", run_path, swarm_run("finished", succeeded=1))
     server.on(
         "GET",
@@ -319,7 +326,7 @@ def test_dry_run_makes_a_missing_swarm_from_the_directory(
     (directory / "config.toml").write_text('name = "Fix things"\n')
     (directory / "prompts" / "task.md").write_text("Do it")
     (directory / "notes.txt").write_text("not sent")
-    server.on("POST", f"{_ORG}/", swarm("fix-things", 1))
+    server.on("POST", f"{_ORG}/", swarm("fix-things", 1), status=201)
     _dry_run_routes(server, "fix-things")
 
     code = cli(
@@ -443,3 +450,86 @@ def test_server_text_is_printed_with_its_controls_escaped(
     assert "a\\x1b[2J" in captured.out
     assert "\\x1b[31mboom" in captured.out
     assert "planner_\\x1b]0;x\\x07" in captured.err
+
+
+def test_follow_polls_again_when_a_retry_opens_a_finished_run(
+    server: Server, capsys: pytest.CaptureFixture[str]
+) -> None:
+    run_path = f"{_ORG}/fix/runs/{_RUN_ID}"
+    server.on(
+        "GET",
+        run_path,
+        swarm_run("finished", failed=1),
+        swarm_run("finished", succeeded=1),
+    )
+    server.on(
+        "GET",
+        f"{run_path}/project-runs",
+        [project_run("a", "failed"), project_run("a", "pending", attempt=2)],
+        [project_run("a", "failed"), project_run("a", "succeeded", attempt=2)],
+    )
+    assert cli("follow", "fix", _RUN_ID) == 0
+    assert capsys.readouterr().out.splitlines()[1:] == ["a        succeeded"]
+
+
+def test_follow_exits_1_when_the_run_does_not_end_in_time(
+    server: Server, capsys: pytest.CaptureFixture[str]
+) -> None:
+    server.on("GET", f"{_ORG}/fix/runs/{_RUN_ID}", swarm_run("paused"))
+    assert cli("follow", "fix", _RUN_ID, "--max-wait", "0.01") == 1
+    assert f"run {_RUN_ID} is still paused" in capsys.readouterr().err
+
+
+def test_an_http_error_is_printed_with_its_controls_escaped(
+    server: Server, capsys: pytest.CaptureFixture[str]
+) -> None:
+    server.on(
+        "GET",
+        f"{_ORG}/fix/runs/{_RUN_ID}/project-runs",
+        lambda request: httpx.Response(500, content=b"bad\x1b[2J"),
+    )
+    assert cli("results", "fix", _RUN_ID) == 1
+    assert "HTTP 500: bad\\x1b[2J" in capsys.readouterr().err
+
+
+def test_dry_run_refuses_a_definition_over_1_mib(
+    server: Server, tmp_path: pathlib.Path
+) -> None:
+    (tmp_path / "workflow.toml").write_bytes(b"#" * (1024 * 1024 + 1))
+    assert cli("dry-run", str(tmp_path), "--project-id", "p1") == 1
+    assert server.requests == []
+
+
+def test_dry_run_refuses_a_value_with_no_json_form(
+    server: Server, tmp_path: pathlib.Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    (tmp_path / "workflow.toml").write_text("since = 2026-12-01\n")
+    assert cli("dry-run", str(tmp_path), "--project-id", "p1") == 1
+    assert "could not read" in capsys.readouterr().err
+    assert server.requests == []
+
+
+def test_dry_run_refuses_a_symlink_to_an_empty_directory(
+    server: Server, tmp_path: pathlib.Path
+) -> None:
+    (tmp_path / "empty").mkdir()
+    directory = tmp_path / "fix"
+    directory.mkdir()
+    (directory / "workflow.toml").write_text("")
+    (directory / "prompts").symlink_to(tmp_path / "empty")
+    assert cli("dry-run", str(directory), "--project-id", "p1") == 1
+    assert server.requests == []
+
+
+def test_dry_run_refuses_a_directory_it_cannot_read(
+    server: Server, tmp_path: pathlib.Path
+) -> None:
+    (tmp_path / "templates").mkdir()
+    (tmp_path / "workflow.toml").write_text("")
+    (tmp_path / "templates" / "a").write_text("a")
+    (tmp_path / "templates").chmod(0)
+    try:
+        assert cli("dry-run", str(tmp_path), "--project-id", "p1") == 1
+    finally:
+        (tmp_path / "templates").chmod(0o755)
+    assert server.requests == []

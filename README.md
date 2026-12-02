@@ -117,14 +117,18 @@ imbi-cli swarms results fix-ci <run-id>
 definition applies to `--project-type` and `--all-projects` only. The
 run options come from the server's `SwarmRunOptions` schema:
 `--dry-run`, `--concurrency`, `--exit-on-error`, `--cost-limit`,
-`--include-archived`, `--keep-workspace-on-failure`, `--log-level`
-(each flag also has a `--no-` form). An option you leave off gets the
+`--include-archived`, `--keep-workspace-on-failure`, `--log-level`.
+Only the Boolean options have a `--no-` form (`--no-dry-run`,
+`--no-exit-on-error`, `--no-include-archived`,
+`--no-keep-workspace-on-failure`). An option you leave off gets the
 server default. `--swarm-version` names a version (default: the active
 version).
 
 `follow` prints the progress of a run to stderr until the run ends,
 then the results table. It exits 1 when the run does not finish or a
 project run is `failed`, `cancelled`, `conflict`, or `interrupted`.
+It also exits 1 when the run has not ended after `--max-wait` seconds
+(default: 86400), for example a paused run that no one resumes.
 `results` prints the table once: project, state, result (pull request
 URL, pushed commit, `no change`, or the diff stat of a dry run), and
 reason.
@@ -147,8 +151,12 @@ imbi-cli swarms dry-run ./fix_ci --project-id 42 --project-id 43 \
    follows it, then prints the results and each project's diff stat
    and patch. A dry run makes no push and no pull request.
 
-You need `swarm:write` and `swarm:run`, and membership of the owner
-team: a dry run of a draft runs its shell commands as the agent.
+You need `swarm:read`, `swarm:write`, `swarm:run`, and `project:read`,
+and membership of the owner team: a dry run of a draft runs its shell
+commands as the agent. To save an existing swarm without `--agent`,
+you also need `agent:read`. A draft that pushes to the default branch
+also needs `swarm:push_default_branch`, although a dry run does not
+push.
 
 ## Development
 
@@ -174,8 +182,8 @@ Available recipes:
 and their schemas, from the Imbi API of ADR 0029. To refresh it, dump
 the spec in an Imbi monorepo checkout
 (`.venv/bin/python scripts/dump_openapi.py > spec.json`), then keep the
-`/swarms` paths (not `/harness/`), `GET .../agents/`, and the schemas
-they reference. It comes from the spec of the API pull request #1194,
+`/swarms` paths (not `/harness/`), `GET .../agents/`, the schemas
+they reference, and the `HTTPBearer` security scheme. It comes from the spec of the API pull request #1194,
 with the export path of #1201 (`application/octet-stream`) added.
 `src/imbi_cli/generator/openapi.py`: pre-generation spec transforms —
 shortened operationIds, most-specific tag per operation, non-nullable

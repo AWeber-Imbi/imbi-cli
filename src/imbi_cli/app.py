@@ -155,7 +155,7 @@ def emit(response: typing.Any) -> None:
             if parsed is not MISSING
             else response.content.decode("utf-8", "replace")
         )
-        fail(f"HTTP {response.status_code}: {body}", code=1)
+        fail(safe(f"HTTP {response.status_code}: {body}"), code=1)
     if parsed is not MISSING:
         print(json.dumps(parsed, indent=2, ensure_ascii=False))
     elif response.content and _is_text(response.headers):
@@ -916,7 +916,10 @@ SWARM_END_STATES = frozenset({"finished", "cancelled", "failed"})
 SWARM_FAILED_STATES = frozenset(
     {"failed", "cancelled", "conflict", "interrupted"}
 )
+# the project run states of an attempt that has not ended
+SWARM_OPEN_STATES = frozenset({"pending", "active"})
 SWARM_POLL_SECONDS = 5.0
+SWARM_MAX_WAIT = 24 * 3600.0
 SWARM_FILE_LIMIT = 1024 * 1024
 SWARM_VERSION_LIMIT = 10 * SWARM_FILE_LIMIT
 SWARM_FILE_DIRS = ("prompts", "templates")
@@ -976,11 +979,16 @@ def latest_attempts(project_runs: list[dict]) -> list[dict]:
 
 
 def follow_swarm_run(
-    api_client: typing.Any, **ids: typing.Any
+    api_client: typing.Any, max_wait: float, **ids: typing.Any
 ) -> tuple[dict, list[dict]]:
     """Poll a run (``org_slug``, ``slug``, ``run_id``) until it ends,
     printing each new progress line to stderr. Return the run and the
-    last attempt of each project."""
+    last attempt of each project.
+
+    Exit 1 when the run does not end in ``max_wait`` seconds, for
+    example a paused run that no one resumes.
+    """
+    deadline = time.monotonic() + max_wait
     last = None
     while True:
         run = call(api_client, "swarms", "get_swarm_run", **ids)
@@ -989,10 +997,23 @@ def follow_swarm_run(
             print(line, file=sys.stderr)
             last = line
         if run["state"] in SWARM_END_STATES:
-            break
+            project_runs = latest_attempts(
+                call(api_client, "swarms", "list_swarm_project_runs", **ids)
+            )
+            # a retry between the two reads opens the run again
+            if run["state"] != "finished" or not any(
+                row["state"] in SWARM_OPEN_STATES for row in project_runs
+            ):
+                return run, project_runs
+        if time.monotonic() >= deadline:
+            fail(
+                safe(
+                    f"run {ids['run_id']} is still {run['state']} after "
+                    f"{max_wait:g} seconds"
+                ),
+                code=1,
+            )
         time.sleep(SWARM_POLL_SECONDS)
-    project_runs = call(api_client, "swarms", "list_swarm_project_runs", **ids)
-    return run, latest_attempts(project_runs)
 
 
 def swarm_failed(run: dict, project_runs: list[dict]) -> bool:
@@ -1058,14 +1079,25 @@ def read_swarm_dir(directory: pathlib.Path) -> tuple[dict, dict[str, str]]:
     _refuse_outside(path, root)
     try:
         raw = path.read_bytes()
+        if len(raw) > SWARM_FILE_LIMIT:
+            fail(
+                f"{path} is larger than {SWARM_FILE_LIMIT // 2**20} MiB",
+                code=1,
+            )
         definition = tomllib.loads(raw.decode("utf-8"))
-    except (OSError, UnicodeDecodeError, tomllib.TOMLDecodeError) as exc:
+        # an unquoted TOML date or time has no JSON form
+        json.dumps(definition)
+    except (
+        OSError,
+        TypeError,
+        UnicodeDecodeError,
+        tomllib.TOMLDecodeError,
+    ) as exc:
         fail(f"could not read {path}: {exc}", code=1)
     files: dict[str, str] = {}
     total = len(raw)
     for name in SWARM_FILE_DIRS:
-        for found in sorted((directory / name).rglob("*")):
-            _refuse_outside(found, root)
+        for found in _swarm_entries(directory / name, root):
             if not found.is_file():
                 continue
             relative = found.relative_to(directory).as_posix()
@@ -1085,9 +1117,33 @@ def read_swarm_dir(directory: pathlib.Path) -> tuple[dict, dict[str, str]]:
                 )
             try:
                 files[relative] = found.read_bytes().decode("utf-8")
+            except OSError as exc:
+                fail(f"could not read {relative}: {exc}", code=1)
             except UnicodeDecodeError:
                 fail(f"{relative} is not UTF-8 text", code=1)
     return definition, files
+
+
+def _swarm_entries(
+    top: pathlib.Path, root: pathlib.Path
+) -> list[pathlib.Path]:
+    """Every path under ``top``, sorted, after the symlink check of
+    each. A missing ``top`` has none. A directory that cannot be read
+    exits 1, so a save never sends part of the files.
+    """
+    _refuse_outside(top, root)
+    if not top.exists():
+        return []
+
+    def error(exc: OSError) -> None:
+        fail(f"could not read {exc.filename}: {exc.strerror}", code=1)
+
+    found = []
+    for path, dirs, names in top.walk(on_error=error):
+        found += [path / name for name in (*dirs, *names)]
+    for entry in found:
+        _refuse_outside(entry, root)
+    return sorted(found)
 
 
 def _refuse_outside(path: pathlib.Path, root: pathlib.Path) -> None:
@@ -1223,7 +1279,8 @@ def _swarm_run_handler(target: Target, options: list[str]) -> Handler:
             )
         print(json.dumps(run, indent=2, ensure_ascii=False))
         print(
-            f"Follow: {PROG_NAME} swarms follow {namespace.slug} {run['id']}",
+            f"Follow: {PROG_NAME} swarms follow --org-slug "
+            f"{namespace.org_slug} {namespace.slug} {run['id']}",
             file=sys.stderr,
         )
 
@@ -1242,7 +1299,9 @@ def _swarm_follow_handler(target: Target, *, follow: bool) -> Handler:
         failed = False
         with connect(target) as api_client:
             if follow:
-                run, project_runs = follow_swarm_run(api_client, **ids)
+                run, project_runs = follow_swarm_run(
+                    api_client, namespace.max_wait, **ids
+                )
                 failed = swarm_failed(run, project_runs)
             else:
                 project_runs = latest_attempts(
@@ -1279,7 +1338,7 @@ def _swarm_dry_run_handler(target: Target) -> Handler:
                 file=sys.stderr,
             )
             run, project_runs = follow_swarm_run(
-                api_client, **ids, run_id=str(run["id"])
+                api_client, namespace.max_wait, **ids, run_id=str(run["id"])
             )
         print_results(project_runs)
         for row in project_runs:
@@ -1384,7 +1443,19 @@ def _swarm_follow_parser(
     parser = _swarm_parser(subparsers, name, help_text, organization)
     parser.add_argument("slug", help="The swarm slug")
     parser.add_argument("run_id", metavar="run-id", type=uuid.UUID)
+    if follow:
+        add_max_wait(parser)
     parser.set_defaults(handler=_swarm_follow_handler(target, follow=follow))
+
+
+def add_max_wait(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument(
+        "--max-wait",
+        type=timeout_arg,
+        default=SWARM_MAX_WAIT,
+        help="Exit 1 when the run has not ended after this many seconds "
+        f"(default: {SWARM_MAX_WAIT:g})",
+    )
 
 
 def _swarm_dry_run_parser(
@@ -1412,6 +1483,7 @@ def _swarm_dry_run_parser(
     parser.add_argument(
         "--agent", help="The agent slug (needed to make a new swarm)"
     )
+    add_max_wait(parser)
     parser.set_defaults(handler=_swarm_dry_run_handler(target))
 
 
@@ -1685,9 +1757,10 @@ def run(args: collections.abc.Sequence[str] | None = None) -> int:
     init_logging(settings.verbose)
     # a --version after the command is the command's own option, such as
     # the version of `swarms export-swarm-version`
-    if namespace.version and (
-        not rest or argv.index("--version") < argv.index(rest[0])
-    ):
+    # Parse the options before the command again: argparse takes
+    # abbreviations such as --vers, so argv cannot be searched for the name.
+    prefix = argv[: argv.index(rest[0])] if rest else argv
+    if namespace.version and globals_only.parse_known_args(prefix)[0].version:
         resolve_server_version(settings)
         print(version_line())
         return 0

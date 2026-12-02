@@ -136,3 +136,11 @@ def test_a_version_option_after_the_command_is_the_commands(
     captured = capsys.readouterr()
     assert "the command ran" in captured.err
     assert app.__version__ not in captured.out
+
+
+def test_an_abbreviated_version_option_before_the_command_prints_it(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setattr(app, "resolve_server_version", lambda settings: None)
+    assert app.run(["--vers", "swarms"]) == 0
+    assert app.__version__ in capsys.readouterr().out
