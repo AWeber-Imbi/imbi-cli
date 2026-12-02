@@ -145,6 +145,32 @@ def detitle_component_schemas(spec: dict) -> None:
         schema.pop("title", None)
 
 
+def retitle_colliding_inline_models(spec: dict) -> None:
+    """Give a new title to an inline object that collides with a schema.
+
+    openapi-python-client names the model of an inline object property
+    ``<Parent><Title>``. Imbi's ``SwarmRun.target`` (title ``Target``)
+    thus becomes ``SwarmRunTarget``, the name of a component schema, and
+    the generator drops both models. A colliding title gets ``Inline``
+    appended, so the model name is unique.
+    """
+    schemas = spec.get("components", {}).get("schemas", {})
+    for parent, schema in schemas.items():
+        for name, prop in (schema.get("properties") or {}).items():
+            if prop.get("type") != "object":
+                continue
+            title = prop.get("title") or name
+            if _pascal(parent) + _pascal(title) in schemas:
+                prop["title"] = f"{title} Inline"
+
+
+def _pascal(text: str) -> str:
+    return "".join(
+        word[:1].upper() + word[1:]
+        for word in re.split(r"[^0-9A-Za-z]+", text)
+    )
+
+
 def normalize(text: str) -> dict:
     """Deserialize the raw Imbi OpenAPI document and transform it."""
     spec = json.loads(text)
@@ -152,4 +178,5 @@ def normalize(text: str) -> dict:
     use_most_specific_tag(spec)
     denullify_path_params(spec)
     detitle_component_schemas(spec)
+    retitle_colliding_inline_models(spec)
     return spec

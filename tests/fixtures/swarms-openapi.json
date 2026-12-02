@@ -1,0 +1,3416 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Imbi",
+    "license": {
+      "name": "BSD 3-Clause",
+      "url": "https://github.com/AWeber-Imbi/imbi-api/blob/main/LICENSE"
+    },
+    "version": "2.70.0"
+  },
+  "paths": {
+    "/api/organizations/{org_slug}/agents/": {
+      "get": {
+        "tags": [
+          "Organizations",
+          "Agents"
+        ],
+        "summary": "List Agents",
+        "description": "List the agents in an organization, by name.",
+        "operationId": "list_agents_api_organizations__org_slug__agents__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "org_slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Org Slug"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AgentResponse"
+                  },
+                  "title": "Response List Agents Api Organizations  Org Slug  Agents  Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "x-imbi-permission": [
+          "agent:read"
+        ]
+      }
+    },
+    "/api/organizations/{org_slug}/swarms/": {
+      "get": {
+        "tags": [
+          "Organizations",
+          "Swarms"
+        ],
+        "summary": "List Swarms",
+        "description": "Return the swarms of the organization, by name.",
+        "operationId": "list_swarms_api_organizations__org_slug__swarms__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "org_slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Org Slug"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Swarm"
+                  },
+                  "title": "Response List Swarms Api Organizations  Org Slug  Swarms  Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "x-imbi-permission": [
+          "swarm:read"
+        ]
+      },
+      "post": {
+        "tags": [
+          "Organizations",
+          "Swarms"
+        ],
+        "summary": "Create Swarm",
+        "description": "Make a swarm with its draft version 1.\n\nRaises:\n    403: ``owner_team_forbidden``.\n    409: The slug is in use in the org.\n    422: The slug is not valid, the team or the agent is not in the\n        org, a file is not valid, or ``invalid_definition``.",
+        "operationId": "create_swarm_api_organizations__org_slug__swarms__post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "org_slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Org Slug"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SwarmCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Swarm"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "x-imbi-permission": [
+          "swarm:write"
+        ]
+      }
+    },
+    "/api/organizations/{org_slug}/swarms/schema": {
+      "get": {
+        "tags": [
+          "Organizations",
+          "Swarms"
+        ],
+        "summary": "Get Swarm Schema",
+        "description": "Return the JSON Schema of a definition, for the editor.",
+        "operationId": "get_swarm_schema_api_organizations__org_slug__swarms_schema_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "org_slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Org Slug"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Get Swarm Schema Api Organizations  Org Slug  Swarms Schema Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "x-imbi-permission": [
+          "swarm:read"
+        ]
+      }
+    },
+    "/api/organizations/{org_slug}/swarms/toml": {
+      "post": {
+        "tags": [
+          "Organizations",
+          "Swarms"
+        ],
+        "summary": "Render Swarm Toml",
+        "description": "Return a definition as ``workflow.toml`` text. The definition is\nnot validated, so the editor can show a draft that is not valid.\n\nRaises:\n    422: A value has no TOML form.",
+        "operationId": "render_swarm_toml_api_organizations__org_slug__swarms_toml_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "org_slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Org Slug"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SwarmToml"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SwarmTomlText"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "x-imbi-permission": [
+          "swarm:read"
+        ]
+      }
+    },
+    "/api/organizations/{org_slug}/swarms/{slug}": {
+      "get": {
+        "tags": [
+          "Organizations",
+          "Swarms"
+        ],
+        "summary": "Get Swarm",
+        "operationId": "get_swarm_api_organizations__org_slug__swarms__slug__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          },
+          {
+            "name": "org_slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Org Slug"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Swarm"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "x-imbi-permission": [
+          "swarm:read"
+        ]
+      },
+      "put": {
+        "tags": [
+          "Organizations",
+          "Swarms"
+        ],
+        "summary": "Save Swarm",
+        "description": "Change the swarm and write its draft version. The first save\nafter an activation starts a new draft.\n\nRaises:\n    403: ``owner_team_forbidden`` for the new or the current owner\n        team.\n    404: No such swarm.\n    409: ``sourced``: a sourced swarm is read-only.\n    422: See :func:`create_swarm`.",
+        "operationId": "save_swarm_api_organizations__org_slug__swarms__slug__put",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          },
+          {
+            "name": "org_slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Org Slug"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SwarmWrite"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Swarm"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "x-imbi-permission": [
+          "swarm:write"
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Organizations",
+          "Swarms"
+        ],
+        "summary": "Delete Swarm",
+        "description": "Delete a swarm and its ended runs. Its tickets stay.\n\nRaises:\n    403: ``owner_team_forbidden``.\n    404: No such swarm.\n    409: ``sourced``: remove a sourced swarm from its source;\n        ``open_runs``: a run of the swarm has not ended.",
+        "operationId": "delete_swarm_api_organizations__org_slug__swarms__slug__delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          },
+          {
+            "name": "org_slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Org Slug"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "x-imbi-permission": [
+          "swarm:write"
+        ]
+      }
+    },
+    "/api/organizations/{org_slug}/swarms/{slug}/versions": {
+      "get": {
+        "tags": [
+          "Organizations",
+          "Swarms"
+        ],
+        "summary": "List Swarm Versions",
+        "description": "Return the versions of a swarm, newest first.",
+        "operationId": "list_swarm_versions_api_organizations__org_slug__swarms__slug__versions_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          },
+          {
+            "name": "org_slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Org Slug"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SwarmVersion"
+                  },
+                  "title": "Response List Swarm Versions Api Organizations  Org Slug  Swarms  Slug  Versions Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "x-imbi-permission": [
+          "swarm:read"
+        ]
+      }
+    },
+    "/api/organizations/{org_slug}/swarms/{slug}/versions/{version}": {
+      "get": {
+        "tags": [
+          "Organizations",
+          "Swarms"
+        ],
+        "summary": "Get Swarm Version",
+        "description": "Return a version with its definition and files.",
+        "operationId": "get_swarm_version_api_organizations__org_slug__swarms__slug__versions__version__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          },
+          {
+            "name": "version",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Version"
+            }
+          },
+          {
+            "name": "org_slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Org Slug"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SwarmVersionDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "x-imbi-permission": [
+          "swarm:read"
+        ]
+      }
+    },
+    "/api/organizations/{org_slug}/swarms/{slug}/versions/{version}/export": {
+      "get": {
+        "tags": [
+          "Organizations",
+          "Swarms"
+        ],
+        "summary": "Export Swarm Version",
+        "description": "Return the directory of a version as a ``.tar.gz``: its\n``workflow.toml`` and its other files, under ``<slug>/``.",
+        "operationId": "export_swarm_version_api_organizations__org_slug__swarms__slug__versions__version__export_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          },
+          {
+            "name": "version",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Version"
+            }
+          },
+          {
+            "name": "org_slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Org Slug"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/gzip": {}
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "x-imbi-permission": [
+          "swarm:read"
+        ]
+      }
+    },
+    "/api/organizations/{org_slug}/swarms/{slug}/activate": {
+      "post": {
+        "tags": [
+          "Organizations",
+          "Swarms"
+        ],
+        "summary": "Activate Swarm",
+        "description": "Make the draft ``version`` the active version.\n\nAn active version runs shell commands and Python callables as the\nagent in each selected repository. A version that clones and has\n``create_pull_request = false`` pushes to the default branch, and\nneeds ``swarm:push_default_branch`` too (D6).\n\nRaises:\n    403: ``owner_team_forbidden``, or the version pushes to the\n        default branch and the caller lacks\n        ``swarm:push_default_branch``.\n    404: No such swarm or version.\n    409: ``not_draft``: the version is not the draft.\n    422: ``invalid_definition``: the definition is not valid now\n        (for example a marketplace is no longer allowed), or a plugin\n        cannot be pinned.",
+        "operationId": "activate_swarm_api_organizations__org_slug__swarms__slug__activate_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          },
+          {
+            "name": "org_slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Org Slug"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SwarmActivate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Swarm"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "x-imbi-permission": [
+          "swarm:write"
+        ]
+      }
+    },
+    "/api/organizations/{org_slug}/swarms/{slug}/runs": {
+      "post": {
+        "tags": [
+          "Organizations",
+          "Swarms"
+        ],
+        "summary": "Start Swarm Run",
+        "description": "Start a run in ``selecting``, with its planner ticket.\n\nThe planner acts for the starter, so it sees only the projects that\nthe starter can read. The project runs act for the person who\nactivated the version. A dry run can use the draft: the starter then\npasses the gates of an activation (``swarm:write``, the owner team,\nthe validation, ``swarm:push_default_branch``), and the project runs\nact for the starter.\n\nRaises:\n    403: The caller cannot read projects.\n    404: No such swarm or version.\n    409: ``no_active_version``; ``version_not_active`` (only a dry\n        run can name the draft; no run can name a retired version);\n        ``unsupported_driver`` or another model error (see\n        :func:`_check_model`); or the agent is disabled.\n    422: ``too_many_projects``; ``cost_limit_too_high``; a project or\n        the project type is not in the org.",
+        "operationId": "start_swarm_run_api_organizations__org_slug__swarms__slug__runs_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "org_slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Org Slug"
+            }
+          },
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SwarmRunStart"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SwarmRun"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "x-imbi-permission": [
+          "swarm:run"
+        ]
+      },
+      "get": {
+        "tags": [
+          "Organizations",
+          "Swarms"
+        ],
+        "summary": "List Swarm Runs",
+        "description": "Return the runs of a swarm, newest first.",
+        "operationId": "list_swarm_runs_api_organizations__org_slug__swarms__slug__runs_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          },
+          {
+            "name": "org_slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Org Slug"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SwarmRun"
+                  },
+                  "title": "Response List Swarm Runs Api Organizations  Org Slug  Swarms  Slug  Runs Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "x-imbi-permission": [
+          "swarm:read"
+        ]
+      }
+    },
+    "/api/organizations/{org_slug}/swarms/{slug}/runs/{run_id}": {
+      "get": {
+        "tags": [
+          "Organizations",
+          "Swarms"
+        ],
+        "summary": "Get Swarm Run",
+        "operationId": "get_swarm_run_api_organizations__org_slug__swarms__slug__runs__run_id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          },
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Run Id"
+            }
+          },
+          {
+            "name": "org_slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Org Slug"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SwarmRun"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "x-imbi-permission": [
+          "swarm:read"
+        ]
+      }
+    },
+    "/api/organizations/{org_slug}/swarms/{slug}/runs/{run_id}/selections": {
+      "get": {
+        "tags": [
+          "Organizations",
+          "Swarms"
+        ],
+        "summary": "List Swarm Run Selections",
+        "description": "Return the row of each project that the planner checked.",
+        "operationId": "list_swarm_run_selections_api_organizations__org_slug__swarms__slug__runs__run_id__selections_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          },
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Run Id"
+            }
+          },
+          {
+            "name": "org_slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Org Slug"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SwarmSelection"
+                  },
+                  "title": "Response List Swarm Run Selections Api Organizations  Org Slug  Swarms  Slug  Runs  Run Id  Selections Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "x-imbi-permission": [
+          "swarm:read"
+        ]
+      }
+    },
+    "/api/organizations/{org_slug}/swarms/{slug}/runs/{run_id}/project-runs": {
+      "get": {
+        "tags": [
+          "Organizations",
+          "Swarms"
+        ],
+        "summary": "List Swarm Project Runs",
+        "description": "Return each attempt of each selected project, with its ticket.",
+        "operationId": "list_swarm_project_runs_api_organizations__org_slug__swarms__slug__runs__run_id__project_runs_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          },
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Run Id"
+            }
+          },
+          {
+            "name": "org_slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Org Slug"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SwarmProjectRun"
+                  },
+                  "title": "Response List Swarm Project Runs Api Organizations  Org Slug  Swarms  Slug  Runs  Run Id  Project Runs Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "x-imbi-permission": [
+          "swarm:read"
+        ]
+      }
+    },
+    "/api/organizations/{org_slug}/swarms/{slug}/runs/{run_id}/pause": {
+      "post": {
+        "tags": [
+          "Organizations",
+          "Swarms"
+        ],
+        "summary": "Pause Swarm Run",
+        "description": "Stop new claims: no project run starts, and the queued ones wait.\nThe project runs in progress finish.\n\nRaises:\n    404: No such swarm or run.\n    409: ``not_running``.",
+        "operationId": "pause_swarm_run_api_organizations__org_slug__swarms__slug__runs__run_id__pause_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          },
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Run Id"
+            }
+          },
+          {
+            "name": "org_slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Org Slug"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SwarmRun"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "x-imbi-permission": [
+          "swarm:run"
+        ]
+      }
+    },
+    "/api/organizations/{org_slug}/swarms/{slug}/runs/{run_id}/resume": {
+      "post": {
+        "tags": [
+          "Organizations",
+          "Swarms"
+        ],
+        "summary": "Resume Swarm Run",
+        "description": "Start project runs again in a paused run.\n\nRaises:\n    404: No such swarm or run.\n    409: ``not_paused``.",
+        "operationId": "resume_swarm_run_api_organizations__org_slug__swarms__slug__runs__run_id__resume_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          },
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Run Id"
+            }
+          },
+          {
+            "name": "org_slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Org Slug"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SwarmRun"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "x-imbi-permission": [
+          "swarm:run"
+        ]
+      }
+    },
+    "/api/organizations/{org_slug}/swarms/{slug}/runs/{run_id}/cancel": {
+      "post": {
+        "tags": [
+          "Organizations",
+          "Swarms"
+        ],
+        "summary": "Cancel Swarm Run",
+        "description": "Cancel the planner and the project runs that are not finished.\n\nRaises:\n    404: No such swarm or run.\n    409: ``run_ended``.",
+        "operationId": "cancel_swarm_run_api_organizations__org_slug__swarms__slug__runs__run_id__cancel_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          },
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Run Id"
+            }
+          },
+          {
+            "name": "org_slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Org Slug"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SwarmRun"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "x-imbi-permission": [
+          "swarm:run"
+        ]
+      }
+    },
+    "/api/organizations/{org_slug}/swarms/{slug}/runs/{run_id}/retry-failed": {
+      "post": {
+        "tags": [
+          "Organizations",
+          "Swarms"
+        ],
+        "summary": "Retry Failed Swarm Project Runs",
+        "description": "Add an attempt for each project whose last attempt is ``failed``\nor ``interrupted``. A retry of an ``interrupted`` project run can\nrepeat an external write. A finished run runs again.\n\nRaises:\n    404: No such swarm or run.\n    409: ``nothing_to_retry``, or the run is cancelled, failed, or\n        paused.",
+        "operationId": "retry_failed_swarm_project_runs_api_organizations__org_slug__swarms__slug__runs__run_id__retry_failed_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          },
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Run Id"
+            }
+          },
+          {
+            "name": "org_slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Org Slug"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SwarmRun"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "x-imbi-permission": [
+          "swarm:run"
+        ]
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "AgentPlugin": {
+        "properties": {
+          "marketplace": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Marketplace"
+          },
+          "plugin": {
+            "type": "string",
+            "maxLength": 128,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$",
+            "title": "Plugin"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url"
+          },
+          "sha": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sha"
+          },
+          "path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Path"
+          },
+          "mcp_servers": {
+            "items": {
+              "$ref": "#/components/schemas/CatalogServer"
+            },
+            "type": "array",
+            "title": "Mcp Servers",
+            "default": []
+          },
+          "server_settings": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/ServerSetting"
+            },
+            "type": "object",
+            "title": "Server Settings",
+            "default": {}
+          }
+        },
+        "type": "object",
+        "required": [
+          "marketplace",
+          "plugin"
+        ],
+        "title": "AgentPlugin",
+        "description": "A plugin from a registered marketplace (ADR 0022).\n\nThe caller sets ``marketplace``, ``plugin``, and\n``server_settings``. Imbi sets ``url``, ``sha``, ``path``, and\n``mcp_servers`` when it writes a version, from the synced catalog,\nso the version pins the plugin and its servers. A pin made before\nImbi saved the servers has none. ``server_settings`` keeps only the\nsettings that differ from the default."
+      },
+      "AgentRateLimit": {
+        "properties": {
+          "count": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Count"
+          },
+          "per": {
+            "type": "string",
+            "enum": [
+              "minute",
+              "hour",
+              "day"
+            ],
+            "title": "Per"
+          }
+        },
+        "type": "object",
+        "required": [
+          "count",
+          "per"
+        ],
+        "title": "AgentRateLimit",
+        "description": "The maximum number of calls to one tool in one period."
+      },
+      "AgentResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "slug": {
+            "type": "string",
+            "title": "Slug"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "icon": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Icon"
+          },
+          "team": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AgentTeamRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "tags": {
+            "items": {
+              "$ref": "#/components/schemas/TagRef"
+            },
+            "type": "array",
+            "title": "Tags",
+            "default": []
+          },
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled",
+            "default": true
+          },
+          "slack_channel": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Slack Channel"
+          },
+          "prompt_ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prompt Ref"
+          },
+          "prompt_version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prompt Version"
+          },
+          "settings": {
+            "$ref": "#/components/schemas/AgentSettings-Output"
+          },
+          "tools": {
+            "patternProperties": {
+              "^[^.\\s]+\\.\\S+$": {
+                "$ref": "#/components/schemas/AgentToolConfig"
+              }
+            },
+            "type": "object",
+            "title": "Tools",
+            "default": {}
+          },
+          "subagents": {
+            "items": {
+              "$ref": "#/components/schemas/AgentSubagentRef"
+            },
+            "type": "array",
+            "title": "Subagents",
+            "default": []
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
+          },
+          "updated_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated By"
+          },
+          "last_version_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Version At"
+          },
+          "created_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created By"
+          },
+          "service_account_slug": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Service Account Slug"
+          },
+          "organization": {
+            "$ref": "#/components/schemas/OrganizationRef"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "slug",
+          "version",
+          "created_at",
+          "organization"
+        ],
+        "title": "AgentResponse"
+      },
+      "AgentSandbox": {
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled",
+            "default": false
+          },
+          "allow_unsandboxed_commands": {
+            "type": "boolean",
+            "title": "Allow Unsandboxed Commands",
+            "default": true
+          }
+        },
+        "type": "object",
+        "title": "AgentSandbox",
+        "description": "The Agent SDK ``sandbox`` settings that Imbi controls."
+      },
+      "AgentSettings-Output": {
+        "properties": {
+          "monthly_cost_cap": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Monthly Cost Cap"
+          },
+          "task_budget": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,8}|(?=[\\d.]{1,15}0*$)\\d{0,8}\\.\\d{0,6}0*$)"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Task Budget"
+          },
+          "max_concurrent_tasks": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Concurrent Tasks"
+          },
+          "task_timeout_seconds": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Task Timeout Seconds"
+          },
+          "response_sla": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Response Sla"
+          },
+          "required_labels": {
+            "items": {
+              "type": "string",
+              "maxLength": 63,
+              "pattern": "^[a-z0-9][a-z0-9_.-]*$"
+            },
+            "type": "array",
+            "title": "Required Labels",
+            "default": []
+          },
+          "egress_destinations": {
+            "items": {
+              "type": "string",
+              "maxLength": 63,
+              "pattern": "^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$"
+            },
+            "type": "array",
+            "title": "Egress Destinations",
+            "default": []
+          },
+          "plugins": {
+            "items": {
+              "$ref": "#/components/schemas/AgentPlugin"
+            },
+            "type": "array",
+            "title": "Plugins",
+            "default": []
+          },
+          "github_app_binding": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Github App Binding"
+          },
+          "secrets": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Secrets",
+            "default": []
+          },
+          "permission_mode": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "plan",
+                  "default",
+                  "acceptEdits",
+                  "bypassPermissions"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Permission Mode"
+          },
+          "sandbox": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AgentSandbox"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "denied_tools": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Denied Tools",
+            "default": []
+          },
+          "approval_tools": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Approval Tools",
+            "default": []
+          },
+          "claude_settings": {
+            "$ref": "#/components/schemas/ClaudeSettings"
+          }
+        },
+        "type": "object",
+        "title": "AgentSettings",
+        "description": "Operational limits for an agent. ``None`` means no limit."
+      },
+      "AgentSubagentRef": {
+        "properties": {
+          "agent_id": {
+            "type": "string",
+            "title": "Agent Id"
+          },
+          "slug": {
+            "type": "string",
+            "title": "Slug"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "icon": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Icon"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "tool_count": {
+            "type": "integer",
+            "title": "Tool Count"
+          },
+          "instructions": {
+            "type": "string",
+            "title": "Instructions",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "agent_id",
+          "slug",
+          "name",
+          "version",
+          "tool_count"
+        ],
+        "title": "AgentSubagentRef",
+        "description": "A subagent of an agent, with the target agent's details."
+      },
+      "AgentTeamRef": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "slug": {
+            "type": "string",
+            "title": "Slug"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "slug"
+        ],
+        "title": "AgentTeamRef"
+      },
+      "AgentToolConfig": {
+        "properties": {
+          "approval": {
+            "type": "boolean",
+            "title": "Approval",
+            "default": false
+          },
+          "environments": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array",
+                "minItems": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Environments"
+          },
+          "rate_limit": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AgentRateLimit"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "title": "AgentToolConfig",
+        "description": "The configuration of one tool that an agent can use.\n\nNothing applies these limits yet, because nothing runs an agent."
+      },
+      "CatalogServer": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "type": {
+            "type": "string",
+            "title": "Type",
+            "default": "stdio"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url"
+          },
+          "headers": {
+            "additionalProperties": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "type": "object",
+            "title": "Headers",
+            "default": {}
+          }
+        },
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "CatalogServer",
+        "description": "One MCP server of a plugin.\n\n``headers`` maps each header name to the ``${VAR}`` names that its\nvalue uses. A plugin author can commit a literal token in a header\nor a URL, so no header value is stored, and ``url`` has no user\ninformation, query, or fragment. ``url`` keeps the path, so a token\nin the path is stored."
+      },
+      "ClaudeAttribution": {
+        "properties": {
+          "commit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Commit"
+          },
+          "pr": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pr"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "ClaudeAttribution"
+      },
+      "ClaudeHookCommand": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "command",
+            "title": "Type",
+            "default": "command"
+          },
+          "command": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Command"
+          },
+          "timeout": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 3600.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Timeout"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "command"
+        ],
+        "title": "ClaudeHookCommand"
+      },
+      "ClaudeHookMatcher": {
+        "properties": {
+          "matcher": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Matcher"
+          },
+          "hooks": {
+            "items": {
+              "$ref": "#/components/schemas/ClaudeHookCommand"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Hooks"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "hooks"
+        ],
+        "title": "ClaudeHookMatcher"
+      },
+      "ClaudePermissions": {
+        "properties": {
+          "allow": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Allow"
+          },
+          "deny": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deny"
+          },
+          "ask": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ask"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "ClaudePermissions"
+      },
+      "ClaudeSettings": {
+        "properties": {
+          "permissions": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ClaudePermissions"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "hooks": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "items": {
+                    "$ref": "#/components/schemas/ClaudeHookMatcher"
+                  },
+                  "type": "array"
+                },
+                "propertyNames": {
+                  "enum": [
+                    "PreToolUse",
+                    "PostToolUse",
+                    "PostToolUseFailure",
+                    "PermissionRequest",
+                    "UserPromptSubmit",
+                    "Notification",
+                    "Stop",
+                    "SubagentStart",
+                    "SubagentStop",
+                    "PreCompact",
+                    "SessionStart",
+                    "SessionEnd"
+                  ]
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hooks"
+          },
+          "attribution": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ClaudeAttribution"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "includeCoAuthoredBy": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Includecoauthoredby"
+          },
+          "respectGitignore": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Respectgitignore"
+          },
+          "cleanupPeriodDays": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cleanupperioddays"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "ClaudeSettings",
+        "description": "The Claude Code settings that an organization or an agent sets.\n\nAn allowlist, not a list of refused keys: a key that Claude Code\nadds is refused until it is added here. Keys that the harness sets\nitself (``permissions.defaultMode``, ``model``, ``env``,\n``apiKeyHelper``, ``sandbox``, ``disableAllHooks``, ...) are not on\nit."
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "OrganizationRef": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "slug": {
+            "type": "string",
+            "title": "Slug"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "slug"
+        ],
+        "title": "OrganizationRef"
+      },
+      "ServerSetting": {
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled",
+            "default": true
+          },
+          "secrets": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Secrets",
+            "default": {}
+          },
+          "origin": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Origin"
+          }
+        },
+        "type": "object",
+        "title": "ServerSetting",
+        "description": "An agent's setting for one MCP server of a plugin (ADR 0031).\n\n``secrets`` maps each header variable of the server to the\n``secret://`` reference that fills it. ``origin`` is the origin of\nthe server URL that the person saw when they picked the secrets,\nsuch as ``https://api.example.com``. A server with ``secrets`` is\nrelayed by the runner, which sends the credentials only to\n``origin``. The write endpoint checks the secrets and the origin,\nnot a validator, so a stored version still loads."
+      },
+      "Swarm": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "slug": {
+            "type": "string",
+            "title": "Slug"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "owner_team": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SwarmTeamRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "agent_id": {
+            "type": "string",
+            "title": "Agent Id"
+          },
+          "origin": {
+            "type": "string",
+            "title": "Origin"
+          },
+          "active_version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Active Version"
+          },
+          "draft_version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Draft Version"
+          },
+          "created_by": {
+            "type": "string",
+            "title": "Created By"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "slug",
+          "name",
+          "description",
+          "owner_team",
+          "agent_id",
+          "origin",
+          "active_version",
+          "draft_version",
+          "created_by",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "Swarm"
+      },
+      "SwarmActivate": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Version",
+            "description": "The draft version."
+          }
+        },
+        "type": "object",
+        "required": [
+          "version"
+        ],
+        "title": "SwarmActivate"
+      },
+      "SwarmCreate": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 4000,
+            "title": "Description",
+            "default": ""
+          },
+          "owner_team": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Owner Team",
+            "description": "The slug of a team of the org."
+          },
+          "agent": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Agent",
+            "description": "The slug of the agent of the org that runs it."
+          },
+          "definition": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Definition",
+            "description": "The content of workflow.toml, as JSON."
+          },
+          "files": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Files",
+            "description": "The other files of the directory (prompts/, templates/), as {path: content}."
+          },
+          "slug": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Slug",
+            "description": "Defaults to the name in lower case, with `_` changed to `-`, as the CLI does for a directory name."
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "owner_team",
+          "agent",
+          "definition"
+        ],
+        "title": "SwarmCreate"
+      },
+      "SwarmFile": {
+        "properties": {
+          "path": {
+            "type": "string",
+            "title": "Path"
+          },
+          "content": {
+            "type": "string",
+            "title": "Content"
+          },
+          "hash": {
+            "type": "string",
+            "title": "Hash"
+          }
+        },
+        "type": "object",
+        "required": [
+          "path",
+          "content",
+          "hash"
+        ],
+        "title": "SwarmFile"
+      },
+      "SwarmProjectRun": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "project_id": {
+            "type": "string",
+            "title": "Project Id"
+          },
+          "project_slug": {
+            "type": "string",
+            "title": "Project Slug"
+          },
+          "attempt": {
+            "type": "integer",
+            "title": "Attempt"
+          },
+          "state": {
+            "type": "string",
+            "title": "State"
+          },
+          "short_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Short Id"
+          },
+          "ticket_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ticket Status"
+          },
+          "outcome": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Outcome"
+          },
+          "outcome_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Outcome Reason"
+          },
+          "cost_total": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost Total"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Result"
+          },
+          "external_write_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "External Write At"
+          },
+          "external_writes": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "External Writes"
+          },
+          "branch_heads": {
+            "additionalProperties": {
+              "additionalProperties": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "type": "object"
+            },
+            "type": "object",
+            "title": "Branch Heads"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "ended_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ended At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "project_id",
+          "project_slug",
+          "attempt",
+          "state",
+          "short_id",
+          "ticket_status",
+          "outcome",
+          "outcome_reason",
+          "cost_total",
+          "result",
+          "external_write_at",
+          "external_writes",
+          "branch_heads",
+          "created_at",
+          "ended_at"
+        ],
+        "title": "SwarmProjectRun"
+      },
+      "SwarmRun": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "target": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Target"
+          },
+          "options": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Options"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "selecting",
+              "running",
+              "paused",
+              "finished",
+              "cancelled",
+              "failed"
+            ],
+            "title": "State"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "started_by": {
+            "type": "string",
+            "title": "Started By"
+          },
+          "accountable": {
+            "type": "string",
+            "title": "Accountable"
+          },
+          "cost_limit": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost Limit"
+          },
+          "planner_ticket_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Planner Ticket Id"
+          },
+          "selection_done_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Selection Done At"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          },
+          "ended_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ended At"
+          },
+          "counts": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Counts"
+          },
+          "cost": {
+            "type": "string",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Cost"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "version",
+          "target",
+          "options",
+          "state",
+          "reason",
+          "started_by",
+          "accountable",
+          "cost_limit",
+          "planner_ticket_id",
+          "selection_done_at",
+          "created_at",
+          "updated_at",
+          "ended_at",
+          "counts",
+          "cost"
+        ],
+        "title": "SwarmRun"
+      },
+      "SwarmRunOptions": {
+        "properties": {
+          "include_archived": {
+            "type": "boolean",
+            "title": "Include Archived",
+            "default": false
+          },
+          "dry_run": {
+            "type": "boolean",
+            "title": "Dry Run",
+            "default": false
+          },
+          "concurrency": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 1.0,
+            "title": "Concurrency",
+            "description": "Project runs at one time.",
+            "default": 1
+          },
+          "exit_on_error": {
+            "type": "boolean",
+            "title": "Exit On Error",
+            "description": "Cancel the project runs that are not claimed when one fails.",
+            "default": false
+          },
+          "cost_limit": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,8}|(?=[\\d.]{1,15}0*$)\\d{0,8}\\.\\d{0,6}0*$)"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost Limit",
+            "description": "USD. Reaching it pauses the run. Defaults to, and cannot be more than, the organization limit."
+          },
+          "keep_workspace_on_failure": {
+            "type": "boolean",
+            "title": "Keep Workspace On Failure",
+            "default": false
+          },
+          "log_level": {
+            "type": "string",
+            "enum": [
+              "debug",
+              "info",
+              "warning",
+              "error"
+            ],
+            "title": "Log Level",
+            "default": "info"
+          }
+        },
+        "type": "object",
+        "title": "SwarmRunOptions"
+      },
+      "SwarmRunStart": {
+        "properties": {
+          "target": {
+            "$ref": "#/components/schemas/SwarmRunTarget"
+          },
+          "options": {
+            "$ref": "#/components/schemas/SwarmRunOptions"
+          },
+          "version": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version",
+            "description": "Defaults to the active version. A dry run can name the draft."
+          }
+        },
+        "type": "object",
+        "required": [
+          "target"
+        ],
+        "title": "SwarmRunStart"
+      },
+      "SwarmRunTarget": {
+        "properties": {
+          "project_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array",
+                "maxItems": 10000,
+                "minItems": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Project Ids"
+          },
+          "project_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Project Type",
+            "description": "The slug of a project type of the org."
+          },
+          "all_projects": {
+            "type": "boolean",
+            "title": "All Projects",
+            "default": false
+          },
+          "repository_url": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2083,
+                "minLength": 1,
+                "format": "uri"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Repository Url"
+          }
+        },
+        "type": "object",
+        "title": "SwarmRunTarget",
+        "description": "Exactly one target (ADR 0029, Runs). The ``[filter]`` of the\ndefinition applies to ``project_type`` and ``all_projects``."
+      },
+      "SwarmSelection": {
+        "properties": {
+          "project_id": {
+            "type": "string",
+            "title": "Project Id"
+          },
+          "selected": {
+            "type": "boolean",
+            "title": "Selected"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "detail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Detail"
+          },
+          "recorded_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Recorded At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "project_id",
+          "selected",
+          "reason",
+          "detail",
+          "recorded_at"
+        ],
+        "title": "SwarmSelection"
+      },
+      "SwarmTeamRef": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "slug": {
+            "type": "string",
+            "title": "Slug"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "slug",
+          "name"
+        ],
+        "title": "SwarmTeamRef"
+      },
+      "SwarmToml": {
+        "properties": {
+          "definition": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Definition",
+            "description": "The content of workflow.toml, as JSON."
+          }
+        },
+        "type": "object",
+        "required": [
+          "definition"
+        ],
+        "title": "SwarmToml"
+      },
+      "SwarmTomlText": {
+        "properties": {
+          "toml": {
+            "type": "string",
+            "title": "Toml"
+          }
+        },
+        "type": "object",
+        "required": [
+          "toml"
+        ],
+        "title": "SwarmTomlText"
+      },
+      "SwarmVersion": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "active",
+              "retired"
+            ],
+            "title": "State"
+          },
+          "size": {
+            "type": "integer",
+            "title": "Size"
+          },
+          "created_by": {
+            "type": "string",
+            "title": "Created By"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          },
+          "activated_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Activated By"
+          },
+          "activated_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Activated At"
+          },
+          "source_commit_sha": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Commit Sha"
+          },
+          "source_path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Path"
+          },
+          "source_tree_sha": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Tree Sha"
+          }
+        },
+        "type": "object",
+        "required": [
+          "version",
+          "state",
+          "size",
+          "created_by",
+          "created_at",
+          "updated_at",
+          "activated_by",
+          "activated_at",
+          "source_commit_sha",
+          "source_path",
+          "source_tree_sha"
+        ],
+        "title": "SwarmVersion"
+      },
+      "SwarmVersionDetail": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "active",
+              "retired"
+            ],
+            "title": "State"
+          },
+          "size": {
+            "type": "integer",
+            "title": "Size"
+          },
+          "created_by": {
+            "type": "string",
+            "title": "Created By"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          },
+          "activated_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Activated By"
+          },
+          "activated_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Activated At"
+          },
+          "source_commit_sha": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Commit Sha"
+          },
+          "source_path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Path"
+          },
+          "source_tree_sha": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Tree Sha"
+          },
+          "definition": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Definition"
+          },
+          "files": {
+            "items": {
+              "$ref": "#/components/schemas/SwarmFile"
+            },
+            "type": "array",
+            "title": "Files"
+          },
+          "pushes_default_branch": {
+            "type": "boolean",
+            "title": "Pushes Default Branch"
+          }
+        },
+        "type": "object",
+        "required": [
+          "version",
+          "state",
+          "size",
+          "created_by",
+          "created_at",
+          "updated_at",
+          "activated_by",
+          "activated_at",
+          "source_commit_sha",
+          "source_path",
+          "source_tree_sha",
+          "definition",
+          "files",
+          "pushes_default_branch"
+        ],
+        "title": "SwarmVersionDetail"
+      },
+      "SwarmWrite": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 4000,
+            "title": "Description",
+            "default": ""
+          },
+          "owner_team": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Owner Team",
+            "description": "The slug of a team of the org."
+          },
+          "agent": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Agent",
+            "description": "The slug of the agent of the org that runs it."
+          },
+          "definition": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Definition",
+            "description": "The content of workflow.toml, as JSON."
+          },
+          "files": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Files",
+            "description": "The other files of the directory (prompts/, templates/), as {path: content}."
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "owner_team",
+          "agent",
+          "definition"
+        ],
+        "title": "SwarmWrite"
+      },
+      "TagRef": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "slug": {
+            "type": "string",
+            "title": "Slug"
+          },
+          "color": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Color"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "slug"
+        ],
+        "title": "TagRef",
+        "description": "An org tag as a response shows it."
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      }
+    }
+  }
+}

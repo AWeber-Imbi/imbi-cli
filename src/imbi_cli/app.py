@@ -25,9 +25,12 @@ import pathlib
 import pkgutil
 import re
 import sys
+import time
+import tomllib
 import types
 import typing
 import urllib.parse
+import uuid
 
 import httpx
 
@@ -803,7 +806,7 @@ def _config_copy_handler(target: Target, *, rename: bool) -> Handler:
             scope["source"] = namespace.source
         if namespace.environment is not None:
             scope["environment"] = namespace.environment
-        ids = {
+        ids: dict[str, typing.Any] = {
             "org_slug": namespace.org_slug,
             "project_id": namespace.project_id,
         }
@@ -891,6 +894,475 @@ def _config_copy_parser(
     parser.set_defaults(handler=_config_copy_handler(target, rename=rename))
 
 
+# --- Swarms (ADR 0029) --------------------------------------------------
+
+SWARM_END_STATES = frozenset({"finished", "cancelled", "failed"})
+# the project run states that make follow and dry-run exit 1
+SWARM_FAILED_STATES = frozenset(
+    {"failed", "cancelled", "conflict", "interrupted"}
+)
+SWARM_POLL_SECONDS = 5.0
+SWARM_FILE_LIMIT = 1024 * 1024
+SWARM_VERSION_LIMIT = 10 * SWARM_FILE_LIMIT
+SWARM_FILE_DIRS = ("prompts", "templates")
+
+
+def swarm_call(
+    api_client: typing.Any,
+    name: str,
+    *,
+    missing_ok: bool = False,
+    **kwargs: typing.Any,
+) -> typing.Any:
+    """Call one Swarms operation and return its JSON body.
+
+    A ``body`` is built into the operation's model. HTTP >= 400 exits 1,
+    except a 404 with ``missing_ok``, which returns None.
+    """
+    function = operation("swarms", name).sync_detailed
+    if "body" in kwargs:
+        annotation = api_parameters(function)["body"].annotation
+        kwargs["body"] = convert_body(kwargs["body"], annotation)
+    response = function(client=api_client, **kwargs)
+    if missing_ok and response.status_code == 404:
+        return None
+    if response.status_code >= 400:
+        emit(response)
+    return json.loads(response.content)
+
+
+def swarm_progress(run: dict) -> str:
+    """One line: the run state, the project run counts, and the cost."""
+    counts = ", ".join(
+        f"{state} {count}" for state, count in sorted(run["counts"].items())
+    )
+    reason = f" ({run['reason']})" if run.get("reason") else ""
+    return (
+        f"{run['state']}{reason}: {counts or 'no project runs'}; "
+        f"cost ${run['cost']}"
+    )
+
+
+def latest_attempts(project_runs: list[dict]) -> list[dict]:
+    """The last attempt of each project, in the order of the API."""
+    return list({row["project_id"]: row for row in project_runs}.values())
+
+
+def follow_swarm_run(
+    api_client: typing.Any, org_slug: str, slug: str, run_id: str
+) -> tuple[dict, list[dict]]:
+    """Poll a run until it ends, printing each new progress line to
+    stderr. Return the run and the last attempt of each project."""
+    ids: dict[str, typing.Any] = {
+        "org_slug": org_slug,
+        "slug": slug,
+        "run_id": run_id,
+    }
+    last = None
+    while True:
+        run = swarm_call(api_client, "get_swarm_run", **ids)
+        line = swarm_progress(run)
+        if line != last:
+            print(line, file=sys.stderr)
+            last = line
+        if run["state"] in SWARM_END_STATES:
+            break
+        time.sleep(SWARM_POLL_SECONDS)
+    project_runs = swarm_call(api_client, "list_swarm_project_runs", **ids)
+    return run, latest_attempts(project_runs)
+
+
+def swarm_failed(run: dict, project_runs: list[dict]) -> bool:
+    return run["state"] != "finished" or any(
+        row["state"] in SWARM_FAILED_STATES for row in project_runs
+    )
+
+
+def _first_line(text: str | None) -> str:
+    return next(iter((text or "").strip().splitlines()), "")
+
+
+def project_run_row(row: dict) -> list[str]:
+    """PROJECT, STATE, RESULT, REASON for one project run."""
+    result = row.get("result") or {}
+    if result.get("pull_request_url"):
+        outcome = result["pull_request_url"]
+    elif result.get("pushed_commit"):
+        outcome = f"pushed {result['pushed_commit']}"
+    elif result.get("no_change"):
+        outcome = "no change"
+    elif result.get("diff_stat"):
+        # the summary line of a dry run's diff stat
+        outcome = result["diff_stat"].strip().splitlines()[-1].strip()
+    else:
+        outcome = ""
+    reason = row.get("outcome_reason") or ""
+    if not reason and row["state"] != "succeeded":
+        reason = _first_line(result.get("detail"))
+    return [row["project_slug"], row["state"], outcome, reason]
+
+
+def print_table(headers: list[str], rows: list[list[str]]) -> None:
+    widths = [max(map(len, column)) for column in zip(headers, *rows)]
+    for cells in (headers, *rows):
+        print(
+            "  ".join(
+                cell.ljust(width) for cell, width in zip(cells, widths)
+            ).rstrip()
+        )
+
+
+def print_results(project_runs: list[dict]) -> None:
+    print_table(
+        ["PROJECT", "STATE", "RESULT", "REASON"],
+        [project_run_row(row) for row in project_runs],
+    )
+
+
+def read_swarm_dir(directory: pathlib.Path) -> tuple[dict, dict[str, str]]:
+    """The definition and the other files of a swarm directory.
+
+    ``workflow.toml`` is the definition; the old ``config.toml`` name
+    works with a warning. The other files are the ones under
+    ``prompts/`` and ``templates/``, as ``{relative path: text}``.
+    """
+    path = directory / "workflow.toml"
+    if not path.is_file() and (directory / "config.toml").is_file():
+        path = directory / "config.toml"
+        print(
+            f"warning: {path} uses the old name; rename it to workflow.toml",
+            file=sys.stderr,
+        )
+    try:
+        raw = path.read_bytes()
+        definition = tomllib.loads(raw.decode("utf-8"))
+    except (OSError, UnicodeDecodeError, tomllib.TOMLDecodeError) as exc:
+        fail(f"could not read {path}: {exc}", code=1)
+    files: dict[str, str] = {}
+    total = len(raw)
+    for name in SWARM_FILE_DIRS:
+        for found in sorted((directory / name).rglob("*")):
+            if not found.is_file():
+                continue
+            relative = found.relative_to(directory).as_posix()
+            data = found.read_bytes()
+            if len(data) > SWARM_FILE_LIMIT:
+                fail(f"{relative} is larger than 1 MiB", code=1)
+            total += len(data)
+            try:
+                files[relative] = data.decode("utf-8")
+            except UnicodeDecodeError:
+                fail(f"{relative} is not UTF-8 text", code=1)
+    if total > SWARM_VERSION_LIMIT:
+        fail(f"{directory} is larger than 10 MiB", code=1)
+    return definition, files
+
+
+def swarm_slug(directory: pathlib.Path) -> str:
+    """The CLI slug rule: the directory name in lower case, ``_`` to
+    ``-``."""
+    return directory.resolve().name.lower().replace("_", "-")
+
+
+def _agent_slug(api_client: typing.Any, org_slug: str, agent_id: str) -> str:
+    response = operation("agents", "list_agents").sync_detailed(
+        client=api_client, org_slug=org_slug
+    )
+    if response.status_code >= 400:
+        emit(response)
+    for agent in json.loads(response.content):
+        if agent["id"] == agent_id:
+            return str(agent["slug"])
+    fail(f"agent {agent_id} of the swarm was not found; use --agent", code=1)
+
+
+def save_draft(
+    api_client: typing.Any, namespace: argparse.Namespace
+) -> tuple[str, dict]:
+    """Send the directory as the draft of its swarm, making the swarm
+    when it is missing. Return the slug and the swarm."""
+    directory = namespace.directory
+    definition, files = read_swarm_dir(directory)
+    slug = swarm_slug(directory)
+    org_slug = namespace.org_slug
+    body = {
+        "name": definition.get("name") or directory.resolve().name,
+        "description": definition.get("description") or "",
+        "definition": definition,
+        "files": files,
+    }
+    current = swarm_call(
+        api_client,
+        "get_swarm",
+        missing_ok=True,
+        org_slug=org_slug,
+        slug=slug,
+    )
+    if current is None:
+        if not (namespace.owner_team and namespace.agent):
+            fail(
+                f"swarm {slug!r} does not exist: name --owner-team and "
+                "--agent to make it"
+            )
+        body |= {
+            "slug": slug,
+            "owner_team": namespace.owner_team,
+            "agent": namespace.agent,
+        }
+        print(f"Making swarm {slug!r}", file=sys.stderr)
+        swarm = swarm_call(
+            api_client, "create_swarm", org_slug=org_slug, body=body
+        )
+    else:
+        body |= {
+            "owner_team": namespace.owner_team
+            or (current.get("owner_team") or {}).get("slug"),
+            "agent": namespace.agent
+            or _agent_slug(api_client, org_slug, current["agent_id"]),
+        }
+        swarm = swarm_call(
+            api_client, "save_swarm", org_slug=org_slug, slug=slug, body=body
+        )
+    return slug, swarm
+
+
+def _swarm_run_handler(target: Target) -> Handler:
+    def handler(namespace: argparse.Namespace) -> None:
+        run_target: dict[str, typing.Any] = {}
+        if namespace.project_ids:
+            run_target["project_ids"] = namespace.project_ids
+        elif namespace.project_type:
+            run_target["project_type"] = namespace.project_type
+        elif namespace.all_projects:
+            run_target["all_projects"] = True
+        else:
+            run_target["repository_url"] = namespace.repository_url
+        body: dict[str, typing.Any] = {
+            "target": run_target,
+            "options": {
+                "dry_run": namespace.dry_run,
+                "concurrency": namespace.concurrency,
+                "exit_on_error": namespace.exit_on_error,
+                "include_archived": namespace.include_archived,
+                "keep_workspace_on_failure": namespace.keep_workspace,
+                "log_level": namespace.log_level,
+            },
+        }
+        if namespace.cost_limit is not None:
+            body["options"]["cost_limit"] = namespace.cost_limit
+        if namespace.swarm_version is not None:
+            body["version"] = namespace.swarm_version
+        with connect(target) as api_client:
+            run = swarm_call(
+                api_client,
+                "start_swarm_run",
+                org_slug=namespace.org_slug,
+                slug=namespace.slug,
+                body=body,
+            )
+        print(json.dumps(run, indent=2, ensure_ascii=False))
+        print(
+            f"Follow: {PROG_NAME} swarms follow {namespace.slug} {run['id']}",
+            file=sys.stderr,
+        )
+
+    return handler
+
+
+def _swarm_follow_handler(target: Target, *, follow: bool) -> Handler:
+    """follow polls until the run ends; results reads it once."""
+
+    def handler(namespace: argparse.Namespace) -> None:
+        ids: dict[str, typing.Any] = {
+            "org_slug": namespace.org_slug,
+            "slug": namespace.slug,
+            "run_id": str(namespace.run_id),
+        }
+        with connect(target) as api_client:
+            if follow:
+                run, project_runs = follow_swarm_run(api_client, **ids)
+            else:
+                project_runs = latest_attempts(
+                    swarm_call(api_client, "list_swarm_project_runs", **ids)
+                )
+        print_results(project_runs)
+        if follow and swarm_failed(run, project_runs):
+            raise SystemExit(1)
+
+    return handler
+
+
+def _swarm_dry_run_handler(target: Target) -> Handler:
+    def handler(namespace: argparse.Namespace) -> None:
+        with connect(target) as api_client:
+            slug, swarm = save_draft(api_client, namespace)
+            run = swarm_call(
+                api_client,
+                "start_swarm_run",
+                org_slug=namespace.org_slug,
+                slug=slug,
+                body={
+                    "target": {"project_ids": namespace.project_ids},
+                    "options": {"dry_run": True},
+                    "version": swarm["draft_version"],
+                },
+            )
+            print(
+                f"Dry run {run['id']} of {slug} draft "
+                f"{swarm['draft_version']}",
+                file=sys.stderr,
+            )
+            run, project_runs = follow_swarm_run(
+                api_client, namespace.org_slug, slug, str(run["id"])
+            )
+        print_results(project_runs)
+        for row in project_runs:
+            result = row.get("result") or {}
+            if not (result.get("diff_stat") or result.get("patch")):
+                continue
+            print(f"\n=== {row['project_slug']} ===")
+            print((result.get("diff_stat") or "").rstrip())
+            print((result.get("patch") or "").rstrip())
+        if swarm_failed(run, project_runs):
+            raise SystemExit(1)
+
+    return handler
+
+
+def _swarm_parser(
+    subparsers: argparse._SubParsersAction,
+    name: str,
+    help_text: str,
+    organization: str | None,
+) -> argparse.ArgumentParser:
+    parser = subparsers.add_parser(
+        name, help=short_help(help_text, name), description=help_text
+    )
+    add_org_slug(parser, organization)
+    return parser
+
+
+def _swarm_run_parser(
+    subparsers: argparse._SubParsersAction,
+    name: str,
+    target: Target,
+    organization: str | None,
+) -> None:
+    parser = _swarm_parser(
+        subparsers,
+        name,
+        "Start a run of a swarm. The active version runs, unless "
+        "--swarm-version names one.",
+        organization,
+    )
+    parser.add_argument("slug", help="The swarm slug")
+    group = parser.add_mutually_exclusive_group(required=True)
+    group.add_argument(
+        "--project-id",
+        dest="project_ids",
+        action="append",
+        help="A project id (repeat it); the [filter] is not applied",
+    )
+    group.add_argument(
+        "--project-type", help="A project type slug; the [filter] applies"
+    )
+    group.add_argument(
+        "--all-projects",
+        action="store_true",
+        help="All projects; the [filter] applies",
+    )
+    group.add_argument(
+        "--repository-url",
+        type=url_arg,
+        help="The projects linked to a repository URL",
+    )
+    parser.add_argument("--dry-run", action="store_true")
+    parser.add_argument(
+        "--concurrency", type=int, default=1, help="Project runs at one time"
+    )
+    parser.add_argument(
+        "--exit-on-error",
+        action="store_true",
+        help="Cancel the project runs that remain when one fails",
+    )
+    parser.add_argument(
+        "--cost-limit",
+        help="USD; reaching it pauses the run (default: the org limit)",
+    )
+    parser.add_argument("--include-archived", action="store_true")
+    parser.add_argument(
+        "--keep-workspace",
+        action="store_true",
+        help="Keep the workspace of a failed project run",
+    )
+    parser.add_argument(
+        "--log-level",
+        choices=["debug", "info", "warning", "error"],
+        default="info",
+    )
+    parser.add_argument(
+        # not --version: the global option takes that name first
+        "--swarm-version",
+        type=int,
+        help="The version to run (a dry run can name the draft)",
+    )
+    parser.set_defaults(handler=_swarm_run_handler(target))
+
+
+def _swarm_follow_parser(
+    subparsers: argparse._SubParsersAction,
+    name: str,
+    target: Target,
+    organization: str | None,
+    *,
+    follow: bool,
+) -> None:
+    help_text = (
+        "Wait for a run to end, then print its results. Exits 1 when the "
+        "run or a project run fails."
+        if follow
+        else "Print the results of a run: one row for each project."
+    )
+    parser = _swarm_parser(subparsers, name, help_text, organization)
+    parser.add_argument("slug", help="The swarm slug")
+    parser.add_argument("run_id", metavar="run-id", type=uuid.UUID)
+    parser.set_defaults(handler=_swarm_follow_handler(target, follow=follow))
+
+
+def _swarm_dry_run_parser(
+    subparsers: argparse._SubParsersAction,
+    name: str,
+    target: Target,
+    organization: str | None,
+) -> None:
+    parser = _swarm_parser(
+        subparsers,
+        name,
+        "Send a local swarm directory as the draft of its swarm, dry run "
+        "it for the named projects, and print each diff. The swarm slug "
+        "is the directory name in lower case, with _ changed to -.",
+        organization,
+    )
+    parser.add_argument(
+        "directory", type=pathlib.Path, help="The workflow.toml directory"
+    )
+    parser.add_argument(
+        "--project-id",
+        dest="project_ids",
+        action="append",
+        required=True,
+        help="A project id (repeat it)",
+    )
+    parser.add_argument(
+        "--owner-team",
+        help="The owner team slug (needed to make a new swarm)",
+    )
+    parser.add_argument(
+        "--agent", help="The agent slug (needed to make a new swarm)"
+    )
+    parser.set_defaults(handler=_swarm_dry_run_handler(target))
+
+
 # parameter name -> the add_argument call that replaces the generic one
 FIELD_OVERRIDES: dict[
     str,
@@ -907,6 +1379,8 @@ RENAMES: dict[tuple[str, str], str] = {
     ("project_configuration", "get_configuration"): "get",
     ("project_configuration", "set_configuration_value"): "set",
     ("project_configuration", "delete_configuration_key"): "delete",
+    ("swarms", "list_swarms"): "list",
+    ("swarms", "get_swarm"): "show",
 }
 
 # (tag, operation) -> a replacement handler for the built parser
@@ -935,7 +1409,21 @@ SYNTHETIC: dict[
                 subparsers, name, target, organization, rename=True
             )
         ),
-    }
+    },
+    "swarms": {
+        "run": _swarm_run_parser,
+        "follow": lambda subparsers, name, target, organization: (
+            _swarm_follow_parser(
+                subparsers, name, target, organization, follow=True
+            )
+        ),
+        "results": lambda subparsers, name, target, organization: (
+            _swarm_follow_parser(
+                subparsers, name, target, organization, follow=False
+            )
+        ),
+        "dry-run": _swarm_dry_run_parser,
+    },
 }
 
 
