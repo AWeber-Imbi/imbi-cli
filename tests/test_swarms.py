@@ -394,3 +394,52 @@ def test_dry_run_refuses_a_file_over_1_mib(
     (tmp_path / "templates" / "big").write_bytes(b"x" * (1024 * 1024 + 1))
     assert cli("dry-run", str(tmp_path), "--project-id", "p1") == 1
     assert server.requests == []
+
+
+@pytest.mark.parametrize("link", ["templates/key", "workflow.toml", "prompts"])
+def test_dry_run_refuses_a_symlink(
+    server: Server, tmp_path: pathlib.Path, link: str
+) -> None:
+    outside = tmp_path / "outside"
+    (outside / "ssh").mkdir(parents=True)
+    (outside / "ssh" / "id_rsa").write_text("secret")
+    (outside / "workflow.toml").write_text("")
+    directory = tmp_path / "fix"
+    (directory / "templates").mkdir(parents=True)
+    if link != "workflow.toml":
+        (directory / "workflow.toml").write_text("")
+    target = {
+        "templates/key": outside / "ssh" / "id_rsa",
+        "workflow.toml": outside / "workflow.toml",
+        "prompts": outside / "ssh",
+    }[link]
+    (directory / link).symlink_to(target)
+    assert cli("dry-run", str(directory), "--project-id", "p1") == 1
+    assert server.requests == []
+
+
+def test_safe_escapes_control_characters() -> None:
+    text = "a\x1b[31mred\x07\tb\nc\r\x9b2J"
+    assert app.safe(text) == "a\\x1b[31mred\\x07\tb\nc\\x0d\\x9b2J"
+
+
+def test_server_text_is_printed_with_its_controls_escaped(
+    server: Server, capsys: pytest.CaptureFixture[str]
+) -> None:
+    run_path = f"{_ORG}/fix/runs/{_RUN_ID}"
+    server.on(
+        "GET",
+        run_path,
+        {**swarm_run("failed"), "reason": "planner_\x1b]0;x\x07"},
+    )
+    server.on(
+        "GET",
+        f"{run_path}/project-runs",
+        [project_run("a\x1b[2J", "failed", detail="\x1b[31mboom")],
+    )
+    assert cli("follow", "fix", _RUN_ID) == 1
+    captured = capsys.readouterr()
+    assert "\x1b" not in captured.out + captured.err
+    assert "a\\x1b[2J" in captured.out
+    assert "\\x1b[31mboom" in captured.out
+    assert "planner_\\x1b]0;x\\x07" in captured.err

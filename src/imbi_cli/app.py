@@ -920,6 +920,17 @@ SWARM_POLL_SECONDS = 5.0
 SWARM_FILE_LIMIT = 1024 * 1024
 SWARM_VERSION_LIMIT = 10 * SWARM_FILE_LIMIT
 SWARM_FILE_DIRS = ("prompts", "templates")
+# C0 and C1 control characters, except tab and newline
+_CONTROL = re.compile(r"[\x00-\x08\x0b-\x1f\x7f-\x9f]")
+
+
+def safe(text: object) -> str:
+    """Server text with its control characters escaped (``\\x1b``).
+
+    A patch or an error comes from a repository, so it can hold terminal
+    escape sequences. Tab and newline stay.
+    """
+    return _CONTROL.sub(lambda found: f"\\x{ord(found[0]):02x}", str(text))
 
 
 def call(
@@ -953,7 +964,7 @@ def swarm_progress(run: dict) -> str:
         f"{state} {count}" for state, count in sorted(run["counts"].items())
     )
     reason = f" ({run['reason']})" if run.get("reason") else ""
-    return (
+    return safe(
         f"{run['state']}{reason}: {counts or 'no project runs'}; "
         f"cost ${run['cost']}"
     )
@@ -1018,7 +1029,7 @@ def print_results(project_runs: list[dict]) -> None:
     """The results table: one row for each project."""
     rows = [
         ["PROJECT", "STATE", "RESULT", "REASON"],
-        *(project_run_row(row) for row in project_runs),
+        *(list(map(safe, project_run_row(row))) for row in project_runs),
     ]
     widths = [max(map(len, column)) for column in zip(*rows)]
     for cells in rows:
@@ -1036,6 +1047,7 @@ def read_swarm_dir(directory: pathlib.Path) -> tuple[dict, dict[str, str]]:
     works with a warning. The other files are the ones under
     ``prompts/`` and ``templates/``, as ``{relative path: text}``.
     """
+    root = directory.resolve()
     path = directory / "workflow.toml"
     if not path.is_file() and (directory / "config.toml").is_file():
         path = directory / "config.toml"
@@ -1043,6 +1055,7 @@ def read_swarm_dir(directory: pathlib.Path) -> tuple[dict, dict[str, str]]:
             f"warning: {path} uses the old name; rename it to workflow.toml",
             file=sys.stderr,
         )
+    _refuse_outside(path, root)
     try:
         raw = path.read_bytes()
         definition = tomllib.loads(raw.decode("utf-8"))
@@ -1052,6 +1065,7 @@ def read_swarm_dir(directory: pathlib.Path) -> tuple[dict, dict[str, str]]:
     total = len(raw)
     for name in SWARM_FILE_DIRS:
         for found in sorted((directory / name).rglob("*")):
+            _refuse_outside(found, root)
             if not found.is_file():
                 continue
             relative = found.relative_to(directory).as_posix()
@@ -1074,6 +1088,20 @@ def read_swarm_dir(directory: pathlib.Path) -> tuple[dict, dict[str, str]]:
             except UnicodeDecodeError:
                 fail(f"{relative} is not UTF-8 text", code=1)
     return definition, files
+
+
+def _refuse_outside(path: pathlib.Path, root: pathlib.Path) -> None:
+    """Exit 1 for a symlink, or a path that resolves outside ``root``.
+
+    A cloned swarm directory could otherwise send any file on the disk,
+    such as a key under ~/.ssh, to the server.
+    """
+    if path.is_symlink() or not path.resolve().is_relative_to(root):
+        fail(
+            f"{path} is a symlink or is outside {root}; the swarm "
+            "directory can hold only regular files",
+            code=1,
+        )
 
 
 def swarm_slug(directory: pathlib.Path) -> str:
@@ -1258,9 +1286,9 @@ def _swarm_dry_run_handler(target: Target) -> Handler:
             result = row.get("result") or {}
             if not (result.get("diff_stat") or result.get("patch")):
                 continue
-            print(f"\n=== {row['project_slug']} ===")
-            print((result.get("diff_stat") or "").rstrip())
-            print((result.get("patch") or "").rstrip())
+            print(f"\n=== {safe(row['project_slug'])} ===")
+            print(safe((result.get("diff_stat") or "").rstrip()))
+            print(safe((result.get("patch") or "").rstrip()))
         if swarm_failed(run, project_runs):
             raise SystemExit(1)
 
