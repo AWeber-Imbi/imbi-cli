@@ -181,122 +181,6 @@
         ]
       }
     },
-    "/api/organizations/{org_slug}/swarms/schema": {
-      "get": {
-        "tags": [
-          "Organizations",
-          "Swarms"
-        ],
-        "summary": "Get Swarm Schema",
-        "description": "Return the JSON Schema of a definition, for the editor.",
-        "operationId": "get_swarm_schema_api_organizations__org_slug__swarms_schema_get",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "org_slug",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Org Slug"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "additionalProperties": true,
-                  "title": "Response Get Swarm Schema Api Organizations  Org Slug  Swarms Schema Get"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        },
-        "x-imbi-permission": [
-          "swarm:read"
-        ]
-      }
-    },
-    "/api/organizations/{org_slug}/swarms/toml": {
-      "post": {
-        "tags": [
-          "Organizations",
-          "Swarms"
-        ],
-        "summary": "Render Swarm Toml",
-        "description": "Return a definition as ``workflow.toml`` text. The definition is\nnot validated, so the editor can show a draft that is not valid.\n\nRaises:\n    422: A value has no TOML form.",
-        "operationId": "render_swarm_toml_api_organizations__org_slug__swarms_toml_post",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "org_slug",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Org Slug"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/SwarmToml"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SwarmTomlText"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        },
-        "x-imbi-permission": [
-          "swarm:read"
-        ]
-      }
-    },
     "/api/organizations/{org_slug}/swarms/{slug}": {
       "get": {
         "tags": [
@@ -478,207 +362,6 @@
         ]
       }
     },
-    "/api/organizations/{org_slug}/swarms/{slug}/versions": {
-      "get": {
-        "tags": [
-          "Organizations",
-          "Swarms"
-        ],
-        "summary": "List Swarm Versions",
-        "description": "Return the versions of a swarm, newest first.",
-        "operationId": "list_swarm_versions_api_organizations__org_slug__swarms__slug__versions_get",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "slug",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Slug"
-            }
-          },
-          {
-            "name": "org_slug",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Org Slug"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/SwarmVersion"
-                  },
-                  "title": "Response List Swarm Versions Api Organizations  Org Slug  Swarms  Slug  Versions Get"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        },
-        "x-imbi-permission": [
-          "swarm:read"
-        ]
-      }
-    },
-    "/api/organizations/{org_slug}/swarms/{slug}/versions/{version}": {
-      "get": {
-        "tags": [
-          "Organizations",
-          "Swarms"
-        ],
-        "summary": "Get Swarm Version",
-        "description": "Return a version with its definition and files.",
-        "operationId": "get_swarm_version_api_organizations__org_slug__swarms__slug__versions__version__get",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "slug",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Slug"
-            }
-          },
-          {
-            "name": "version",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "title": "Version"
-            }
-          },
-          {
-            "name": "org_slug",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Org Slug"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SwarmVersionDetail"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        },
-        "x-imbi-permission": [
-          "swarm:read"
-        ]
-      }
-    },
-    "/api/organizations/{org_slug}/swarms/{slug}/versions/{version}/export": {
-      "get": {
-        "tags": [
-          "Organizations",
-          "Swarms"
-        ],
-        "summary": "Export Swarm Version",
-        "description": "Return the directory of a version as a ``.tar.gz``: its\n``workflow.toml`` and its other files, under ``<slug>/``.",
-        "operationId": "export_swarm_version_api_organizations__org_slug__swarms__slug__versions__version__export_get",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "slug",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Slug"
-            }
-          },
-          {
-            "name": "version",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "title": "Version"
-            }
-          },
-          {
-            "name": "org_slug",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Org Slug"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/gzip": {}
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        },
-        "x-imbi-permission": [
-          "swarm:read"
-        ]
-      }
-    },
     "/api/organizations/{org_slug}/swarms/{slug}/activate": {
       "post": {
         "tags": [
@@ -686,7 +369,7 @@
           "Swarms"
         ],
         "summary": "Activate Swarm",
-        "description": "Make the draft ``version`` the active version.\n\nAn active version runs shell commands and Python callables as the\nagent in each selected repository. A version that clones and has\n``create_pull_request = false`` pushes to the default branch, and\nneeds ``swarm:push_default_branch`` too (D6).\n\nRaises:\n    403: ``owner_team_forbidden``, or the version pushes to the\n        default branch and the caller lacks\n        ``swarm:push_default_branch``.\n    404: No such swarm or version.\n    409: ``not_draft``: the version is not the draft.\n    422: ``invalid_definition``: the definition is not valid now\n        (for example a marketplace is no longer allowed), or a plugin\n        cannot be pinned.",
+        "description": "Make the draft ``version`` the active version.\n\nAn active version runs shell commands and Python callables as the\nagent in each selected repository. A version that clones and has\n``create_pull_request = false`` pushes to the default branch, and\nneeds ``swarm:push_default_branch`` too (D6).\n\nRaises:\n    403: ``owner_team_forbidden``, or the version pushes to the\n        default branch and the caller lacks\n        ``swarm:push_default_branch``.\n    404: No such swarm or version.\n    409: ``not_draft``: the version is not the draft, or a save\n        changed it while the gates ran.\n    422: ``invalid_definition``: the definition is not valid now\n        (for example a marketplace is no longer allowed), or a plugin\n        cannot be pinned.",
         "operationId": "activate_swarm_api_organizations__org_slug__swarms__slug__activate_post",
         "security": [
           {
@@ -966,15 +649,15 @@
         ]
       }
     },
-    "/api/organizations/{org_slug}/swarms/{slug}/runs/{run_id}/selections": {
-      "get": {
+    "/api/organizations/{org_slug}/swarms/{slug}/runs/{run_id}/cancel": {
+      "post": {
         "tags": [
           "Organizations",
           "Swarms"
         ],
-        "summary": "List Swarm Run Selections",
-        "description": "Return the row of each project that the planner checked.",
-        "operationId": "list_swarm_run_selections_api_organizations__org_slug__swarms__slug__runs__run_id__selections_get",
+        "summary": "Cancel Swarm Run",
+        "description": "Cancel the planner and the project runs that are not finished.\nA repeat on a cancelled run cancels what an earlier cancel left\nopen, for example after an error.\n\nRaises:\n    404: No such swarm or run.\n    409: ``run_ended``: the run finished or failed.",
+        "operationId": "cancel_swarm_run_api_organizations__org_slug__swarms__slug__runs__run_id__cancel_post",
         "security": [
           {
             "HTTPBearer": []
@@ -1016,11 +699,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/SwarmSelection"
-                  },
-                  "title": "Response List Swarm Run Selections Api Organizations  Org Slug  Swarms  Slug  Runs  Run Id  Selections Get"
+                  "$ref": "#/components/schemas/SwarmRun"
                 }
               }
             }
@@ -1037,7 +716,78 @@
           }
         },
         "x-imbi-permission": [
-          "swarm:read"
+          "swarm:run"
+        ]
+      }
+    },
+    "/api/organizations/{org_slug}/swarms/{slug}/runs/{run_id}/pause": {
+      "post": {
+        "tags": [
+          "Organizations",
+          "Swarms"
+        ],
+        "summary": "Pause Swarm Run",
+        "description": "Stop new claims: no project run starts, and the queued ones wait.\nThe project runs in progress finish.\n\nRaises:\n    404: No such swarm or run.\n    409: ``not_running``.",
+        "operationId": "pause_swarm_run_api_organizations__org_slug__swarms__slug__runs__run_id__pause_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          },
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Run Id"
+            }
+          },
+          {
+            "name": "org_slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Org Slug"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SwarmRun"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "x-imbi-permission": [
+          "swarm:run"
         ]
       }
     },
@@ -1116,77 +866,6 @@
         ]
       }
     },
-    "/api/organizations/{org_slug}/swarms/{slug}/runs/{run_id}/pause": {
-      "post": {
-        "tags": [
-          "Organizations",
-          "Swarms"
-        ],
-        "summary": "Pause Swarm Run",
-        "description": "Stop new claims: no project run starts, and the queued ones wait.\nThe project runs in progress finish.\n\nRaises:\n    404: No such swarm or run.\n    409: ``not_running``.",
-        "operationId": "pause_swarm_run_api_organizations__org_slug__swarms__slug__runs__run_id__pause_post",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "slug",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Slug"
-            }
-          },
-          {
-            "name": "run_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid",
-              "title": "Run Id"
-            }
-          },
-          {
-            "name": "org_slug",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Org Slug"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SwarmRun"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        },
-        "x-imbi-permission": [
-          "swarm:run"
-        ]
-      }
-    },
     "/api/organizations/{org_slug}/swarms/{slug}/runs/{run_id}/resume": {
       "post": {
         "tags": [
@@ -1196,77 +875,6 @@
         "summary": "Resume Swarm Run",
         "description": "Start project runs again in a paused run.\n\nRaises:\n    404: No such swarm or run.\n    409: ``not_paused``.",
         "operationId": "resume_swarm_run_api_organizations__org_slug__swarms__slug__runs__run_id__resume_post",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "slug",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Slug"
-            }
-          },
-          {
-            "name": "run_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid",
-              "title": "Run Id"
-            }
-          },
-          {
-            "name": "org_slug",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Org Slug"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SwarmRun"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        },
-        "x-imbi-permission": [
-          "swarm:run"
-        ]
-      }
-    },
-    "/api/organizations/{org_slug}/swarms/{slug}/runs/{run_id}/cancel": {
-      "post": {
-        "tags": [
-          "Organizations",
-          "Swarms"
-        ],
-        "summary": "Cancel Swarm Run",
-        "description": "Cancel the planner and the project runs that are not finished.\n\nRaises:\n    404: No such swarm or run.\n    409: ``run_ended``.",
-        "operationId": "cancel_swarm_run_api_organizations__org_slug__swarms__slug__runs__run_id__cancel_post",
         "security": [
           {
             "HTTPBearer": []
@@ -1397,6 +1005,287 @@
         },
         "x-imbi-permission": [
           "swarm:run"
+        ]
+      }
+    },
+    "/api/organizations/{org_slug}/swarms/{slug}/runs/{run_id}/selections": {
+      "get": {
+        "tags": [
+          "Organizations",
+          "Swarms"
+        ],
+        "summary": "List Swarm Run Selections",
+        "description": "Return the row of each project that the planner checked.",
+        "operationId": "list_swarm_run_selections_api_organizations__org_slug__swarms__slug__runs__run_id__selections_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          },
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Run Id"
+            }
+          },
+          {
+            "name": "org_slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Org Slug"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SwarmSelection"
+                  },
+                  "title": "Response List Swarm Run Selections Api Organizations  Org Slug  Swarms  Slug  Runs  Run Id  Selections Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "x-imbi-permission": [
+          "swarm:read"
+        ]
+      }
+    },
+    "/api/organizations/{org_slug}/swarms/{slug}/versions": {
+      "get": {
+        "tags": [
+          "Organizations",
+          "Swarms"
+        ],
+        "summary": "List Swarm Versions",
+        "description": "Return the versions of a swarm, newest first.",
+        "operationId": "list_swarm_versions_api_organizations__org_slug__swarms__slug__versions_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          },
+          {
+            "name": "org_slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Org Slug"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SwarmVersion"
+                  },
+                  "title": "Response List Swarm Versions Api Organizations  Org Slug  Swarms  Slug  Versions Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "x-imbi-permission": [
+          "swarm:read"
+        ]
+      }
+    },
+    "/api/organizations/{org_slug}/swarms/{slug}/versions/{version}": {
+      "get": {
+        "tags": [
+          "Organizations",
+          "Swarms"
+        ],
+        "summary": "Get Swarm Version",
+        "description": "Return a version with its definition and files.",
+        "operationId": "get_swarm_version_api_organizations__org_slug__swarms__slug__versions__version__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          },
+          {
+            "name": "version",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Version"
+            }
+          },
+          {
+            "name": "org_slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Org Slug"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SwarmVersionDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "x-imbi-permission": [
+          "swarm:read"
+        ]
+      }
+    },
+    "/api/organizations/{org_slug}/swarms/{slug}/versions/{version}/export": {
+      "get": {
+        "tags": [
+          "Organizations",
+          "Swarms"
+        ],
+        "summary": "Export Swarm Version",
+        "description": "Return the directory of a version as a ``.tar.gz``: its\n``workflow.toml`` and its other files, under ``<slug>/``.",
+        "operationId": "export_swarm_version_api_organizations__org_slug__swarms__slug__versions__version__export_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          },
+          {
+            "name": "version",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Version"
+            }
+          },
+          {
+            "name": "org_slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Org Slug"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "x-imbi-permission": [
+          "swarm:read"
         ]
       }
     }
@@ -2684,14 +2573,10 @@
             "title": "Version"
           },
           "target": {
-            "additionalProperties": true,
-            "type": "object",
-            "title": "Target"
+            "$ref": "#/components/schemas/SwarmRunTarget"
           },
           "options": {
-            "additionalProperties": true,
-            "type": "object",
-            "title": "Options"
+            "$ref": "#/components/schemas/SwarmRunOptions-Output"
           },
           "state": {
             "type": "string",
@@ -2816,7 +2701,7 @@
         ],
         "title": "SwarmRun"
       },
-      "SwarmRunOptions": {
+      "SwarmRunOptions-Input": {
         "properties": {
           "include_archived": {
             "type": "boolean",
@@ -2879,13 +2764,72 @@
         "type": "object",
         "title": "SwarmRunOptions"
       },
+      "SwarmRunOptions-Output": {
+        "properties": {
+          "include_archived": {
+            "type": "boolean",
+            "title": "Include Archived",
+            "default": false
+          },
+          "dry_run": {
+            "type": "boolean",
+            "title": "Dry Run",
+            "default": false
+          },
+          "concurrency": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 1.0,
+            "title": "Concurrency",
+            "description": "Project runs at one time.",
+            "default": 1
+          },
+          "exit_on_error": {
+            "type": "boolean",
+            "title": "Exit On Error",
+            "description": "Cancel the project runs that are not claimed when one fails.",
+            "default": false
+          },
+          "cost_limit": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,8}|(?=[\\d.]{1,15}0*$)\\d{0,8}\\.\\d{0,6}0*$)"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost Limit",
+            "description": "USD. Reaching it pauses the run. Defaults to, and cannot be more than, the organization limit."
+          },
+          "keep_workspace_on_failure": {
+            "type": "boolean",
+            "title": "Keep Workspace On Failure",
+            "default": false
+          },
+          "log_level": {
+            "type": "string",
+            "enum": [
+              "debug",
+              "info",
+              "warning",
+              "error"
+            ],
+            "title": "Log Level",
+            "default": "info"
+          }
+        },
+        "type": "object",
+        "title": "SwarmRunOptions"
+      },
       "SwarmRunStart": {
         "properties": {
           "target": {
             "$ref": "#/components/schemas/SwarmRunTarget"
           },
           "options": {
-            "$ref": "#/components/schemas/SwarmRunOptions"
+            "$ref": "#/components/schemas/SwarmRunOptions-Input"
           },
           "version": {
             "anyOf": [
@@ -3031,34 +2975,6 @@
           "name"
         ],
         "title": "SwarmTeamRef"
-      },
-      "SwarmToml": {
-        "properties": {
-          "definition": {
-            "additionalProperties": true,
-            "type": "object",
-            "title": "Definition",
-            "description": "The content of workflow.toml, as JSON."
-          }
-        },
-        "type": "object",
-        "required": [
-          "definition"
-        ],
-        "title": "SwarmToml"
-      },
-      "SwarmTomlText": {
-        "properties": {
-          "toml": {
-            "type": "string",
-            "title": "Toml"
-          }
-        },
-        "type": "object",
-        "required": [
-          "toml"
-        ],
-        "title": "SwarmTomlText"
       },
       "SwarmVersion": {
         "properties": {
@@ -3266,10 +3182,6 @@
             },
             "type": "array",
             "title": "Files"
-          },
-          "pushes_default_branch": {
-            "type": "boolean",
-            "title": "Pushes Default Branch"
           }
         },
         "type": "object",
@@ -3286,8 +3198,7 @@
           "source_path",
           "source_tree_sha",
           "definition",
-          "files",
-          "pushes_default_branch"
+          "files"
         ],
         "title": "SwarmVersionDetail"
       },

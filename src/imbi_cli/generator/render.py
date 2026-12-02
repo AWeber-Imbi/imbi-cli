@@ -190,10 +190,6 @@ def project(
             package_name_override=app.PACKAGE_NAME,
             project_name_override=app.DIST_NAME,
             post_hooks=[],
-            # a download, such as a swarm export, is bytes
-            content_type_overrides={
-                "application/gzip": "application/octet-stream"
-            },
         ),
         meta_type=meta,
         document_source="openapi",

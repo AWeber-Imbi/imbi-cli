@@ -114,10 +114,13 @@ imbi-cli swarms results fix-ci <run-id>
 
 `run` needs one target: `--project-id` (repeat it), `--project-type`,
 `--all-projects`, or `--repository-url`. The `[filter]` of the
-definition applies to `--project-type` and `--all-projects` only. Run
-options: `--dry-run`, `--concurrency`, `--exit-on-error`,
-`--cost-limit`, `--include-archived`, `--keep-workspace`,
-`--log-level`, `--swarm-version` (default: the active version).
+definition applies to `--project-type` and `--all-projects` only. The
+run options come from the server's `SwarmRunOptions` schema:
+`--dry-run`, `--concurrency`, `--exit-on-error`, `--cost-limit`,
+`--include-archived`, `--keep-workspace-on-failure`, `--log-level`
+(each flag also has a `--no-` form). An option you leave off gets the
+server default. `--swarm-version` names a version (default: the active
+version).
 
 `follow` prints the progress of a run to stderr until the run ends,
 then the results table. It exits 1 when the run does not finish or a
@@ -172,11 +175,11 @@ and their schemas, from the Imbi API of ADR 0029. To refresh it, dump
 the spec in an Imbi monorepo checkout
 (`.venv/bin/python scripts/dump_openapi.py > spec.json`), then keep the
 `/swarms` paths (not `/harness/`), `GET .../agents/`, and the schemas
-they reference.
+they reference. It comes from the spec of the API pull request #1194,
+with the export path of #1201 (`application/octet-stream`) added.
 `src/imbi_cli/generator/openapi.py`: pre-generation spec transforms —
 shortened operationIds, most-specific tag per operation, non-nullable
-path parameters, dropped colliding schema titles, new titles for inline
-objects whose model name collides with a schema.
+path parameters, dropped colliding schema titles.
 
 Client exists at runtime; annotations through it are `typing.Any`.
 `mypy` checks the rest.

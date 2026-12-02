@@ -120,3 +120,19 @@ def test_resolve_server_version_survives_an_unreachable_instance(
     monkeypatch.setattr(app, "spec", unreachable)
     app.resolve_server_version(_settings(url="https://imbi.example.com"))
     assert app.SERVER_VERSION is None
+
+
+def test_a_version_option_after_the_command_is_the_commands(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setattr(app, "acquire_client", lambda settings: None)
+    monkeypatch.setattr(
+        app,
+        "parser",
+        lambda settings: app.unavailable_parser("the command ran"),
+    )
+    with pytest.raises(SystemExit):
+        app.run(["swarms", "export-swarm-version", "--version", "2"])
+    captured = capsys.readouterr()
+    assert "the command ran" in captured.err
+    assert app.__version__ not in captured.out

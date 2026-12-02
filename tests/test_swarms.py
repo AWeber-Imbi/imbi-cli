@@ -1,9 +1,7 @@
 """The swarm commands, against the Swarms API of a captured spec.
 
 ``fixtures/swarms-openapi.json`` holds the Swarms paths, the agent list,
-and the schemas they use, from the Imbi API of ADR 0029. Rendering it
-also proves the two spec fixes: ``SwarmRun.target`` no longer collides
-with ``SwarmRunTarget``, and the gzip export renders.
+and the schemas they use, from the Imbi API of ADR 0029.
 """
 
 import collections.abc
@@ -42,8 +40,8 @@ class Server:
         ]
 
     @staticmethod
-    def _json(body: typing.Any, status: int = 200) -> Reply:
-        return lambda request: httpx.Response(status, json=body)
+    def _json(body: typing.Any) -> Reply:
+        return lambda request: httpx.Response(200, json=body)
 
     def handle(self, request: httpx.Request) -> httpx.Response:
         self.requests.append(request)
@@ -168,6 +166,25 @@ def test_the_generated_commands_are_renamed(server: Server) -> None:
     assert server.requests[0].url.path == f"{_ORG}/"
 
 
+def test_the_generated_start_command_is_hidden(server: Server) -> None:
+    assert cli("start-swarm-run", "--slug", "fix") == app.USAGE_EXIT
+
+
+def test_an_export_is_written_as_bytes(
+    server: Server, capsysbinary: pytest.CaptureFixture[bytes]
+) -> None:
+    archive = b"\x1f\x8b\x08\x00\xff\xfe binary"
+    server.on(
+        "GET",
+        f"{_ORG}/fix/versions/2/export",
+        lambda request: httpx.Response(
+            200, content=archive, headers={"content-type": "application/gzip"}
+        ),
+    )
+    assert cli("export-swarm-version", "--slug", "fix", "--version", "2") == 0
+    assert capsysbinary.readouterr().out == archive
+
+
 def test_run_sends_the_target_and_the_options(
     server: Server, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -182,7 +199,10 @@ def test_run_sends_the_target_and_the_options(
         "4",
         "--cost-limit",
         "2.5",
-        "--keep-workspace",
+        "--keep-workspace-on-failure",
+        "--no-exit-on-error",
+        "--log-level",
+        "debug",
         "--swarm-version",
         "3",
     )
@@ -193,10 +213,9 @@ def test_run_sends_the_target_and_the_options(
             "dry_run": True,
             "concurrency": 4,
             "exit_on_error": False,
-            "include_archived": False,
             "keep_workspace_on_failure": True,
-            "log_level": "info",
-            "cost_limit": "2.5",
+            "log_level": "debug",
+            "cost_limit": 2.5,
         },
         "version": 3,
     }
