@@ -144,3 +144,36 @@ def test_an_abbreviated_version_option_before_the_command_prints_it(
     monkeypatch.setattr(app, "resolve_server_version", lambda settings: None)
     assert app.run(["--vers", "swarms"]) == 0
     assert app.__version__ in capsys.readouterr().out
+
+
+def test_a_global_option_value_that_names_the_command_keeps_the_version(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setattr(app, "resolve_server_version", lambda settings: None)
+    assert app.run(["--organization", "swarms", "--vers", "swarms"]) == 0
+    assert app.__version__ in capsys.readouterr().out
+
+
+def test_a_commands_version_option_after_a_value_that_names_it(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setattr(app, "acquire_client", lambda settings: None)
+    monkeypatch.setattr(
+        app,
+        "parser",
+        lambda settings: app.unavailable_parser("the command ran"),
+    )
+    with pytest.raises(SystemExit):
+        app.run(
+            [
+                "--organization",
+                "swarms",
+                "swarms",
+                "export-swarm-version",
+                "--version",
+                "2",
+            ]
+        )
+    captured = capsys.readouterr()
+    assert "the command ran" in captured.err
+    assert app.__version__ not in captured.out

@@ -1756,11 +1756,13 @@ def run(args: collections.abc.Sequence[str] | None = None) -> int:
     settings = resolve(namespace)
     init_logging(settings.verbose)
     # a --version after the command is the command's own option, such as
-    # the version of `swarms export-swarm-version`
-    # Parse the options before the command again: argparse takes
-    # abbreviations such as --vers, so argv cannot be searched for the name.
-    prefix = argv[: argv.index(rest[0])] if rest else argv
-    if namespace.version and globals_only.parse_known_args(prefix)[0].version:
+    # the version of `swarms export-swarm-version`. Parse again and hold
+    # back the command and all after it, so argparse finds the boundary:
+    # an option value can be the same as the command name.
+    head = argparse.ArgumentParser(add_help=False)
+    add_global_options(head)
+    head.add_argument("command", nargs=argparse.REMAINDER)
+    if namespace.version and head.parse_known_args(argv)[0].version:
         resolve_server_version(settings)
         print(version_line())
         return 0
