@@ -6,7 +6,9 @@ and the schemas they use, from the Imbi API of ADR 0029.
 
 import collections.abc
 import json
+import os
 import pathlib
+import sys
 import types
 import typing
 
@@ -500,10 +502,14 @@ def test_dry_run_refuses_a_definition_over_1_mib(
     assert server.requests == []
 
 
+@pytest.mark.parametrize("value", ["2026-12-01", "nan", "inf"])
 def test_dry_run_refuses_a_value_with_no_json_form(
-    server: Server, tmp_path: pathlib.Path, capsys: pytest.CaptureFixture[str]
+    server: Server,
+    tmp_path: pathlib.Path,
+    capsys: pytest.CaptureFixture[str],
+    value: str,
 ) -> None:
-    (tmp_path / "workflow.toml").write_text("since = 2026-12-01\n")
+    (tmp_path / "workflow.toml").write_text(f"since = {value}\n")
     assert cli("dry-run", str(tmp_path), "--project-id", "p1") == 1
     assert "could not read" in capsys.readouterr().err
     assert server.requests == []
@@ -521,6 +527,10 @@ def test_dry_run_refuses_a_symlink_to_an_empty_directory(
     assert server.requests == []
 
 
+@pytest.mark.skipif(
+    sys.platform == "win32" or os.geteuid() == 0,
+    reason="chmod 0 does not block reads for root or on Windows",
+)
 def test_dry_run_refuses_a_directory_it_cannot_read(
     server: Server, tmp_path: pathlib.Path
 ) -> None:

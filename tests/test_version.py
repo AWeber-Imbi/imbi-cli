@@ -146,11 +146,20 @@ def test_an_abbreviated_version_option_before_the_command_prints_it(
     assert app.__version__ in capsys.readouterr().out
 
 
+@pytest.mark.parametrize(
+    "argv",
+    [
+        ["--organization", "swarms", "--vers", "swarms"],
+        ["--version", "--organization", "projects", "projects", "list"],
+    ],
+)
 def test_a_global_option_value_that_names_the_command_keeps_the_version(
-    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    argv: list[str],
 ) -> None:
     monkeypatch.setattr(app, "resolve_server_version", lambda settings: None)
-    assert app.run(["--organization", "swarms", "--vers", "swarms"]) == 0
+    assert app.run(argv) == 0
     assert app.__version__ in capsys.readouterr().out
 
 

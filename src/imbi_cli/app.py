@@ -1086,12 +1086,13 @@ def read_swarm_dir(directory: pathlib.Path) -> tuple[dict, dict[str, str]]:
             )
         definition = tomllib.loads(raw.decode("utf-8"))
         # an unquoted TOML date or time has no JSON form
-        json.dumps(definition)
+        # and nan or inf has no strict JSON form, which httpx requires
+        json.dumps(definition, allow_nan=False)
     except (
         OSError,
         TypeError,
         UnicodeDecodeError,
-        tomllib.TOMLDecodeError,
+        ValueError,
     ) as exc:
         fail(f"could not read {path}: {exc}", code=1)
     files: dict[str, str] = {}
