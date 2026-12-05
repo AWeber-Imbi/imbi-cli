@@ -87,3 +87,47 @@ def test_resolve_defaults_the_options_an_archive_leaves_out(
     settings = app.resolve(namespace)
     assert settings.spec_path == "openapi.json"
     assert settings.spec_file is None
+
+
+def test_the_pre_parse_reads_global_options_before_the_command() -> None:
+    namespace, rest = app.pre_parse(
+        ["--verbose", "--timeout", "5", "projects", "list-projects"]
+    )
+    assert namespace.verbose is True
+    assert namespace.timeout == 5.0
+    assert rest == ["projects", "list-projects"]
+
+
+def test_the_pre_parse_reads_the_version_flag_alone() -> None:
+    namespace, rest = app.pre_parse(["--version"])
+    assert namespace.version is True
+    assert rest == []
+
+
+@pytest.mark.parametrize(
+    "argv",
+    [
+        ["workflows", "get-workflow-version", "--version", "17"],
+        ["workflows", "get-workflow-version", "--version=17"],
+        ["projects", "list-projects", "--timeout", "5", "--url", "x"],
+    ],
+)
+def test_the_pre_parse_leaves_a_commands_own_options_alone(
+    argv: list[str],
+) -> None:
+    namespace, rest = app.pre_parse(argv)
+    assert namespace.version is False
+    assert namespace.timeout is None
+    assert namespace.url is None
+    assert rest == argv
+
+
+def test_the_pre_parse_keeps_an_unknown_option_in_rest(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(app, "ARCHIVED", True)
+    namespace, rest = app.pre_parse(
+        ["--spec-file", "spec.json", "projects", "list-projects"]
+    )
+    assert namespace.version is False
+    assert rest == ["--spec-file", "spec.json", "projects", "list-projects"]

@@ -1147,12 +1147,29 @@ def unavailable_parser(reason: str) -> argparse.ArgumentParser:
     return root
 
 
+def pre_parse(
+    argv: collections.abc.Sequence[str],
+) -> tuple[argparse.Namespace, list[str]]:
+    """Read the global options that come before the command.
+
+    Everything from the command on is left in ``rest`` unread, so a
+    command parameter that shares a global option's name, such as
+    ``workflows get-workflow-version --version 3``, reaches the command
+    instead of being taken as the global flag.
+    """
+    globals_only = argparse.ArgumentParser(prog=PROG_NAME, add_help=False)
+    add_global_options(globals_only)
+    globals_only.add_argument(
+        "command", nargs=argparse.REMAINDER, help=argparse.SUPPRESS
+    )
+    namespace, unknown = globals_only.parse_known_args(argv)
+    return namespace, [*unknown, *namespace.command]
+
+
 def run(args: collections.abc.Sequence[str] | None = None) -> int:
     """argv in, exit code out."""
     argv = list(sys.argv[1:] if args is None else args)
-    globals_only = argparse.ArgumentParser(prog=PROG_NAME, add_help=False)
-    add_global_options(globals_only)
-    namespace, rest = globals_only.parse_known_args(argv)
+    namespace, rest = pre_parse(argv)
     load_env(namespace.env_file)
     settings = resolve(namespace)
     init_logging(settings.verbose)
