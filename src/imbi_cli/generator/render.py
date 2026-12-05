@@ -17,6 +17,7 @@ import importlib.abc
 import importlib.machinery
 import importlib.util
 import pathlib
+import re
 import sys
 import types
 import typing
@@ -31,6 +32,16 @@ from openapi_python_client.parser import properties as opc_properties
 from imbi_cli import app
 
 _PATH_PREFIX = "<imbi-cli generated>/"
+
+# openapi-python-client names the operation only in the header it sets,
+# and its response detail prints the status code as an object repr
+_WARNED_OPERATION = re.compile(
+    r"WARNING parsing (?P<method>\S+) (?P<path>\S+) within "
+)
+_RESPONSE_DETAIL = re.compile(
+    r"Cannot parse response for status code .*? \((?P<reason>.*)\), "
+    r"response will be omitted"
+)
 
 
 class _Finder(importlib.abc.MetaPathFinder, importlib.abc.InspectLoader):
@@ -49,8 +60,12 @@ class _Finder(importlib.abc.MetaPathFinder, importlib.abc.InspectLoader):
         if fullname not in self.sources:
             return None
         is_package = fullname in self.packages
+        # typeshed's LoaderProtocol still requires load_module, which
+        # Python 3.15 removed from importlib.abc.Loader
         spec = importlib.util.spec_from_loader(
-            fullname, self, is_package=is_package
+            fullname,
+            self,  # type: ignore[arg-type]
+            is_package=is_package,
         )
         if spec is not None and is_package:
             # pkgutil walks a package through its search locations, so
@@ -108,6 +123,32 @@ def fail(
     """Raise ``SpecError``, naming every generator error."""
     details = "\n  ".join(str(error) for error in errors)
     raise app.SpecError(f"could not build an API client:\n  {details}")
+
+
+def raise_for_errors(
+    errors: collections.abc.Iterable[opc_errors.GeneratorError],
+) -> None:
+    """Raise ``SpecError`` naming every ERROR-level error; warnings pass."""
+    fatal = [
+        error for error in errors if error.level is opc_errors.ErrorLevel.ERROR
+    ]
+    if fatal:
+        fail(fatal)
+
+
+def _warning(error: opc_errors.GeneratorError) -> str:
+    """One stderr line naming a warned endpoint, or the part warned about."""
+    operation = _WARNED_OPERATION.match(error.header)
+    where = (
+        f"{operation['method']} {operation['path']} left out of the API client"
+        if operation
+        else error.header.strip().rstrip(":")
+    )
+    reason = error.detail or ""
+    if response := _RESPONSE_DETAIL.match(reason):
+        reason = response["reason"]
+    line = f"{where}: {reason}" if reason else where
+    return " ".join(f"{app.PROG_NAME}: warning: {line}".split())
 
 
 def _sources(project: typing.Any) -> tuple[dict[str, str], set[str]]:
@@ -183,13 +224,20 @@ def project(
 ) -> typing.Any:
     """The built project for one config.
 
-    Raises ``SpecError``, naming every parse error.
+    An endpoint the generator warns about is left out of the client and
+    named in 1 stderr line, as is any other warning.
+
+    Raises ``SpecError``, naming every ERROR-level error.
     """
     config = opc_config.Config.from_sources(
         config_file=opc_config.ConfigFile(
             package_name_override=app.PACKAGE_NAME,
             project_name_override=app.DIST_NAME,
             post_hooks=[],
+            # the generator reads only application/octet-stream as bytes
+            content_type_overrides={
+                "application/gzip": "application/octet-stream"
+            },
         ),
         meta_type=meta,
         document_source="openapi",
@@ -201,18 +249,22 @@ def project(
     openapi = opc_parser.GeneratorData.from_dict(document, config=config)
     if isinstance(openapi, opc_errors.GeneratorError):
         fail([openapi])
-    built = openapi_python_client.Project(openapi=openapi, config=config)
+    by_tag = openapi.endpoint_collections_by_tag.values()
     errors = [
         *openapi.errors,
-        *(
-            error
-            for collection in openapi.endpoint_collections_by_tag.values()
-            for error in collection.parse_errors
-        ),
+        *(error for collection in by_tag for error in collection.parse_errors),
     ]
-    if errors:
-        fail(errors)
-    return built
+    raise_for_errors(errors)
+    # an endpoint that parsed with errors would be generated missing pieces
+    for collection in by_tag:
+        collection.endpoints = [
+            endpoint
+            for endpoint in collection.endpoints
+            if not endpoint.errors
+        ]
+    for error in errors:
+        print(_warning(error), file=sys.stderr)
+    return openapi_python_client.Project(openapi=openapi, config=config)
 
 
 def build(document: dict) -> None:

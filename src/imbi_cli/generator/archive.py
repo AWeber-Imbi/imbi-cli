@@ -126,8 +126,7 @@ def generate(document: dict, archive: pathlib.Path) -> None:
         # belongs to whatever command the CLI is running.
         with contextlib.redirect_stdout(io.StringIO()):
             errors = rendered.build()
-        if errors:
-            render.fail(errors)
+        render.raise_for_errors(errors)
         (output / f"{app.ENTRY}.py").write_text(
             _staged_source(document), encoding="utf-8"
         )
