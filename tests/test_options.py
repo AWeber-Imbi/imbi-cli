@@ -34,7 +34,7 @@ def _option_strings(parser: argparse.ArgumentParser) -> set[str]:
 
 
 def test_help_offers_the_spec_and_archive_options_when_installed() -> None:
-    assert set((*_ALWAYS, *_ARCHIVE_ONLY)) <= _option_strings(_parser())
+    assert {*_ALWAYS, *_ARCHIVE_ONLY} <= _option_strings(_parser())
 
 
 def test_help_hides_the_spec_and_archive_options_when_archived(

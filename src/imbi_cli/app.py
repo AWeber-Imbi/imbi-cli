@@ -61,7 +61,16 @@ MISSING = object()
 Handler = collections.abc.Callable[[argparse.Namespace], None]
 
 _DESCRIPTION = "Imbi API CLI"
-_REDACTED_HEADERS = frozenset({"authorization", "private-token"})
+_REDACTED_HEADERS = frozenset(
+    {
+        "authorization",
+        "cookie",
+        "private-token",
+        "proxy-authorization",
+        "set-cookie",
+        "x-api-key",
+    }
+)
 _TRUE_VALUES = frozenset({"1", "true", "yes", "on"})
 _NONE_TYPE = type(None)
 
