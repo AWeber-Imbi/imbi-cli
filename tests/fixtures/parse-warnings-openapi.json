@@ -1,0 +1,91 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Imbi",
+    "version": "2.72.1"
+  },
+  "paths": {
+    "/api/organizations/{org_slug}/teams/": {
+      "get": {
+        "tags": ["Organizations", "Teams"],
+        "summary": "List Teams",
+        "operationId": "list_teams_api_organizations__org_slug__teams__get",
+        "parameters": [
+          {
+            "name": "org_slug",
+            "in": "path",
+            "required": true,
+            "schema": {"type": "string", "title": "Org Slug"}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {"type": "object", "additionalProperties": true}
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/organizations/{org_slug}/tickets/{short_id}/swarm/workspace": {
+      "get": {
+        "tags": ["Organizations", "Tickets"],
+        "summary": "Download Swarm Workspace",
+        "operationId": "download_swarm_workspace_api_organizations__org_slug__tickets__short_id__swarm_workspace_get",
+        "parameters": [
+          {
+            "name": "org_slug",
+            "in": "path",
+            "required": true,
+            "schema": {"type": "string", "title": "Org Slug"}
+          },
+          {
+            "name": "short_id",
+            "in": "path",
+            "required": true,
+            "schema": {"type": "string", "title": "Short Id"}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {"application/gzip": {}}
+          }
+        }
+      }
+    },
+    "/api/organizations/{org_slug}/tickets/{short_id}/swarm/archive": {
+      "get": {
+        "tags": ["Organizations", "Tickets"],
+        "summary": "Download Swarm Archive",
+        "operationId": "download_swarm_archive_api_organizations__org_slug__tickets__short_id__swarm_archive_get",
+        "parameters": [
+          {
+            "name": "org_slug",
+            "in": "path",
+            "required": true,
+            "schema": {"type": "string", "title": "Org Slug"}
+          },
+          {
+            "name": "short_id",
+            "in": "path",
+            "required": true,
+            "schema": {"type": "string", "title": "Short Id"}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {"application/x-tar": {}}
+          }
+        }
+      }
+    }
+  }
+}
