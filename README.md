@@ -98,6 +98,66 @@ echo '{"name": "critical", "color": "#ff0000"}' \
     | imbi-cli tags create-tag --org-slug aweber --body-stdin
 ```
 
+## Swarms
+
+A swarm runs one `workflow.toml` directory across many projects, on the
+Imbi server (ADR 0029). These commands replace the local engine of
+`imbi-automations`. They exist when the server has the Swarms API.
+
+```sh
+imbi-cli swarms list
+imbi-cli swarms show --slug fix-ci
+imbi-cli swarms run fix-ci --project-type api --concurrency 4
+imbi-cli swarms follow fix-ci <run-id>
+imbi-cli swarms results fix-ci <run-id>
+```
+
+`run` needs one target: `--project-id` (repeat it), `--project-type`,
+`--all-projects`, or `--repository-url`. The `[filter]` of the
+definition applies to `--project-type` and `--all-projects` only. The
+run options come from the server's `SwarmRunOptions` schema:
+`--dry-run`, `--concurrency`, `--exit-on-error`, `--cost-limit`,
+`--include-archived`, `--keep-workspace-on-failure`, `--log-level`.
+Only the Boolean options have a `--no-` form (`--no-dry-run`,
+`--no-exit-on-error`, `--no-include-archived`,
+`--no-keep-workspace-on-failure`). An option you leave off gets the
+server default. `--swarm-version` names a version (default: the active
+version).
+
+`follow` prints the progress of a run to stderr until the run ends,
+then the results table. It exits 1 when the run does not finish or a
+project run is `failed`, `cancelled`, `conflict`, or `interrupted`.
+It also exits 1 when the run has not ended after `--max-wait` seconds
+(default: 86400), for example a paused run that no one resumes.
+`results` prints the table once: project, state, result (pull request
+URL, pushed commit, `no change`, or the diff stat of a dry run), and
+reason.
+
+### Test a local directory
+
+```sh
+imbi-cli swarms dry-run ./fix_ci --project-id 42 --project-id 43 \
+    --owner-team platform --agent swarm-bot
+```
+
+1. The slug is the directory name in lower case, with `_` changed to
+   `-` (`fix-ci`).
+2. `workflow.toml` and the files under `prompts/` and `templates/`
+   become the draft of the swarm. The old `config.toml` name works,
+   with a warning. Limits: 1 MiB for each file, 10 MiB in total.
+3. A missing swarm is made; that needs `--owner-team` and `--agent`. An
+   existing swarm keeps its team and agent unless you name others.
+4. A dry run of the draft starts for the named projects. The command
+   follows it, then prints the results and each project's diff stat
+   and patch. A dry run makes no push and no pull request.
+
+You need `swarm:read`, `swarm:write`, `swarm:run`, and `project:read`,
+and membership of the owner team: a dry run of a draft runs its shell
+commands as the agent. To save an existing swarm without `--agent`,
+you also need `agent:read`. A draft that pushes to the default branch
+also needs `swarm:push_default_branch`, although a dry run does not
+push.
+
 ## Development
 
 Tasks live in the [justfile](justfile):
@@ -118,6 +178,13 @@ Available recipes:
 ```
 
 `tests/fixtures/openapi.json`: captured Imbi 2.13.1 spec for tests.
+`tests/fixtures/swarms-openapi.json`: the Swarms paths, the agent list,
+and their schemas, from the Imbi API of ADR 0029. To refresh it, dump
+the spec in an Imbi monorepo checkout
+(`.venv/bin/python scripts/dump_openapi.py > spec.json`), then keep the
+`/swarms` paths (not `/harness/`), `GET .../agents/`, the schemas
+they reference, and the `HTTPBearer` security scheme. It comes from the spec of the API pull request #1194,
+with the export path of #1201 (`application/octet-stream`) added.
 `src/imbi_cli/generator/openapi.py`: pre-generation spec transforms —
 shortened operationIds, most-specific tag per operation, non-nullable
 path parameters, dropped colliding schema titles.
